@@ -1,0 +1,100 @@
+[gd_scene load_steps=14 format=3 uid="uid://b6b2x5o0e6wcn"]
+
+[ext_resource type="Script" uid="uid://cr54rlvig065h" path="res://unit.gd" id="1_btf8p"]
+[ext_resource type="Texture2D" uid="uid://cd8yqldj6by6r" path="res://units/tank_medium/e.png" id="2_yjdlg"]
+[ext_resource type="Texture2D" uid="uid://bt3messgfiyrh" path="res://units/tank_medium/w_1.png" id="3_f764t"]
+[ext_resource type="Texture2D" uid="uid://cw6clmq2mk0y" path="res://units/tank_medium/n.png" id="3_ltb4x"]
+[ext_resource type="Texture2D" uid="uid://bbi5bf1clrlac" path="res://units/tank_medium/ne.png" id="4_f764t"]
+[ext_resource type="Texture2D" uid="uid://uoqq6w6ax63x" path="res://units/tank_medium/nw.png" id="5_3040u"]
+[ext_resource type="Texture2D" uid="uid://c5hlv57k2r01k" path="res://units/tank_medium/s.png" id="6_p81dm"]
+[ext_resource type="Texture2D" uid="uid://crdp1nuu5xcvx" path="res://units/tank_medium/se.png" id="7_y43xi"]
+[ext_resource type="Texture2D" uid="uid://bgej5q6k7pnju" path="res://units/tank_medium/sw.png" id="8_3ksgb"]
+[ext_resource type="Texture2D" uid="uid://b7nskeudtatda" path="res://units/tank_medium/w.png" id="9_wsgbi"]
+[ext_resource type="Texture2D" uid="uid://cfhjowmt2vopl" path="res://units/tank_medium/e_1.png" id="11_3040u"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_2k6xw"]
+animations = [{
+"frames": [{
+"duration": 2.0,
+"texture": ExtResource("2_yjdlg")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_f764t")
+}],
+"loop": true,
+"name": &"face_east",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_ltb4x")
+}],
+"loop": true,
+"name": &"face_north",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_f764t")
+}],
+"loop": true,
+"name": &"face_northeast",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_3040u")
+}],
+"loop": true,
+"name": &"face_northwest",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_p81dm")
+}],
+"loop": true,
+"name": &"face_south",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_y43xi")
+}],
+"loop": true,
+"name": &"face_southeast",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_3ksgb")
+}],
+"loop": true,
+"name": &"face_southwest",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 2.0,
+"texture": ExtResource("9_wsgbi")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_3040u")
+}],
+"loop": true,
+"name": &"face_west",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_3dcl6"]
+
+[node name="Node2D" type="Node2D"]
+script = ExtResource("1_btf8p")
+
+[node name="BodySprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_2k6xw")
+animation = &"face_east"
+
+[node name="BodyCollision" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BodyCollision"]
+shape = SubResource("RectangleShape2D_3dcl6")
