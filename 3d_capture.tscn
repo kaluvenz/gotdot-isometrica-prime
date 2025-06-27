@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3 uid="uid://b1x0bo4rybcmv"]
 
 [ext_resource type="Script" uid="uid://esuw8kpre2if" path="res://3d_capture.gd" id="1_vryw1"]
-[ext_resource type="PackedScene" uid="uid://bd8unmiu3qwir" path="res://models/tank.tscn" id="2_vryw1"]
+[ext_resource type="PackedScene" uid="uid://dxd48adhconvx" path="res://models/jeep.tscn" id="2_vryw1"]
 
 [sub_resource type="Environment" id="Environment_vryw1"]
 background_mode = 1
@@ -24,3 +24,4 @@ size = 8.0
 environment = SubResource("Environment_vryw1")
 
 [node name="Sketchfab_Scene" parent="." instance=ExtResource("2_vryw1")]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -0.990049, 0, -1.03516)

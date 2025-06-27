@@ -1,0 +1,31 @@
+[gd_scene load_steps=4 format=3 uid="uid://b6b2x5o0e6wcn"]
+
+[ext_resource type="Script" uid="uid://cr54rlvig065h" path="res://unit.gd" id="1_btf8p"]
+[ext_resource type="SpriteFrames" uid="uid://cclts2rgyk2v2" path="res://units/tank_medium/tank_medium.tres" id="2_ctwoc"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_3dcl6"]
+
+[node name="Node2D" type="Node2D"]
+script = ExtResource("1_btf8p")
+
+[node name="BodySprite" type="AnimatedSprite2D" parent="."]
+z_index = 2
+sprite_frames = ExtResource("2_ctwoc")
+animation = &"face_northwest"
+
+[node name="ShadowSprite" type="AnimatedSprite2D" parent="."]
+modulate = Color(0, 0, 0, 0.470588)
+z_index = 1
+sprite_frames = ExtResource("2_ctwoc")
+animation = &"face_northwest"
+offset = Vector2(5, 10)
+
+[node name="BodyCollision" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BodyCollision"]
+shape = SubResource("RectangleShape2D_3dcl6")
+
+[node name="BumpCollision" type="Area2D" parent="."]
+
+[node name="TurretRay" type="RayCast2D" parent="."]
+target_position = Vector2(150, 0)

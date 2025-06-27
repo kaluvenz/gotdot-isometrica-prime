@@ -12,7 +12,7 @@ func _ready():
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _capture_next():
-	$Sketchfab_Scene/Sketchfab_model/root/GLTF_SceneRootNode/Turret_low_23.rotation_degrees.y = current_index * ROTATION_STEP
+	$Sketchfab_Scene/Sketchfab_model/Root/M2_01.rotation_degrees.y = current_index * ROTATION_STEP
 	if current_index >= TOTAL_DIRECTIONS:
 		print("Done capturing all directions.")
 		return
@@ -29,7 +29,7 @@ func _capture_next():
 		img.save_png(filename)
 		print("Saved: ", filename)
 		turret += 1
-		$Sketchfab_Scene/Sketchfab_model/root/GLTF_SceneRootNode/Turret_low_23.rotation_degrees.y -= ROTATION_STEP
+		$Sketchfab_Scene/Sketchfab_model/Root/M2_01.rotation_degrees.y -= ROTATION_STEP
 		
 		await get_tree().process_frame
 
