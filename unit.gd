@@ -55,6 +55,7 @@ var sound_effects_last = {
 const MOVE_MODE_APPEND = "append"
 const MOVE_MODE_REPLACE = "replace"
 const SOUND_EFFECT_COOLDOWN_MS = 2000
+var blocked_by = []
 
 
 # Called when the node enters the scene tree for the first time.
@@ -88,6 +89,9 @@ func set_size(requested_size: int):
 	$BodySprite.scale = required_scale / texture_size
 	$ShadowSprite.scale = required_scale / texture_size
 	$BodyCollision/CollisionShape2D.shape.size = required_scale / dimension_scale
+	$BumpCollision/CollisionShape2D.shape.size = required_scale / dimension_scale
+	$BumpCollision/CollisionShape2D.shape.size.x = 2
+	$BumpCollision/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x / 2 + 2
 	
 func update_facing():	
 	var degrees = fposmod(rad_to_deg(rotation), 360)
@@ -132,10 +136,13 @@ func move_to_point(point, mode):
 	play_sound("move")
 				
 func move_unit(delta: float) -> void:
-	var target_position = null
+	if blocked_by.size() > 0:
+		return
+	
+	var target_position = null	
 	
 	if movement_navigation_points.size() == 0 and movement_destinations.size() > 0:
-		print("No Nav, Has Path")
+		#print("No Nav, Has Path")
 		$NavAgent.target_position = movement_destinations[0]
 		$NavAgent.get_next_path_position()
 		return
@@ -186,7 +193,7 @@ func sync_turret(delta):
 	$ShadowSprite.frame = animation_frame
 	
 func make_particles(delta):
-	if is_moving:
+	if is_moving and blocked_by.size() == 0:
 		var t = Engine.get_physics_frames() / 10
 		$BodySprite.position.y = sin(t) * 1.5
 		$ShadowSprite.position.y = sin(t) * 1.5
@@ -325,18 +332,34 @@ func play_sound(type):
 
 
 func _on_nav_agent_path_changed() -> void:	
-	print("Nav Agent Path Change", $NavAgent.get_current_navigation_path())
+	#print("Nav Agent Path Change", $NavAgent.get_current_navigation_path())
 	movement_navigation_points.clear()
 	for waypoint in $NavAgent.get_current_navigation_path():
 		movement_navigation_points.push_back(waypoint)
 
 func _on_nav_agent_waypoint_reached(details: Dictionary) -> void:
-	print("Nav Agent Waypoint Reached")	
+	#print("Nav Agent Waypoint Reached")	
 	if movement_navigation_points.has(details.position):
 		var apos = movement_navigation_points.find(details.position)
 		movement_navigation_points.pop_at(apos)
 
 func _on_nav_agent_target_reached() -> void:
-	print("Nav Agent Target Reached")
+	#print("Nav Agent Target Reached")
 	movement_navigation_points.clear()
 	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
+
+
+func _on_bump_collision_area_entered(area: Area2D) -> void:
+	var impassable = area.get_parent()
+	if area.name == "BodyCollision":
+		if not blocked_by.has(impassable):
+			print(ref, " blocked by ", impassable.ref)
+			blocked_by.push_back(impassable)
+
+
+func _on_bump_collision_area_exited(area: Area2D) -> void:
+	var impassable = area.get_parent()
+	if area.name == "BodyCollision":
+		if blocked_by.has(impassable):
+			print(ref, " unblocked from ", impassable.ref)
+			blocked_by.pop_at(blocked_by.find(impassable))
