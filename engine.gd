@@ -1,3 +1,4 @@
+class_name GameEngine
 extends Node2D
 var game_map
 var units = []
@@ -10,7 +11,7 @@ func _ready() -> void:
 	game_map = load("res://map.tscn").instantiate()
 	add_child(game_map)
 	
-	spawn_unit()	
+	spawn_unit()
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -19,25 +20,48 @@ func _process(delta: float) -> void:
 	pass
 	
 func spawn_unit():
-	var unit = load("res://unit.tscn").instantiate()
-	add_child(unit)
-	units.push_front(unit)
-	unit.ref = Time.get_ticks_usec()
-	unit.set_size(300)	
-	unit.get_node("BodyCollision").input_event.connect(_on_unit_clicked.bind(unit))
+	var unit_scene = load("res://unit.tscn")
+	var unit_instance = unit_scene.instantiate()
+	game_map.add_child(unit_instance)
 
-func _on_unit_clicked(viewport: Node, event: InputEvent, shape_idx: int, unit) -> void:
-	if unit.player == PLAYER:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			if Input.is_key_pressed(KEY_SHIFT):
-				if unit.selected == true:
-					unit.selected = false
-				else:
-					unit.selected = true	
-			else:	
-				for deselect_unit in units.filter(func(u): return u.selected):
-					deselect_unit.selected = false
-				unit.selected = true
-	else:
-		# Attack!
-		pass			
+	units.push_front(unit_instance)
+	unit_instance.ref = Time.get_ticks_usec()
+	unit_instance.set_size(unit_instance.stats.size)
+		
+func _input(event):
+	var camera := get_viewport().get_camera_2d()
+	var click_pos = camera.get_global_mouse_position()	
+	
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var node = get_node_at_mouse(click_pos)
+		if node != null and node.get_parent().is_in_group("entities_unit"):
+			var clicked_unit = node.get_parent()
+			if clicked_unit.player == PLAYER:
+				if Input.is_key_pressed(KEY_SHIFT):
+					if clicked_unit.selected == true:
+						clicked_unit.selected = false
+					else:
+						clicked_unit.selected = true	
+				else:	
+					for deselect_unit in units.filter(func(u): return u.selected):
+						deselect_unit.selected = false
+					clicked_unit.selected = true
+					clicked_unit.play_sound("selected")
+				get_viewport().set_input_as_handled()
+			else:
+				#attack
+				pass	
+		
+func get_node_at_mouse(mouse_pos: Vector2) -> Node2D:
+	var space_state = get_world_2d().direct_space_state
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = mouse_pos
+	query.collide_with_bodies = true
+	query.collide_with_areas = true
+	query.collision_mask = 0x00000001
+
+	var result = get_world_2d().direct_space_state.intersect_point(query, 1)
+
+	if result.size() > 0:
+		return result[0].get("collider")  # The actual node
+	return null		

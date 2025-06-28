@@ -1,25 +1,28 @@
+class_name Unit
 extends Node2D
 var _root
 var _engine
 var _map
+@export var projectile_scene: PackedScene
 var ref = "0x00000"
 var movement_destinations = [Vector2(300,300), Vector2(300,-300), Vector2(-300,-300), Vector2(-300,300),Vector2(300,300), Vector2(300,-300), Vector2(-300,-300), Vector2(-300,300)]
 var player = 1
 var stats := {
 	"name": "Medium Tank",
 	"shortname": "tank_medium",
-	"spriteframe": "tank_medium.tres",
+	"spriteframe": "res://units/tank_medium/tank_medium.tres",
 	"types": ["combat", "mobile"], # combat, builder, mobile, immobile, production
+	"size": 200,
 	"movement_speed": 100,
 	"movement_turn_rate": 5,
 	"health": 300,
 	"weapons": [
-		{"arc": 360, "volly": 1, "reload": 2, "damage": 100, "range": 500, "type": "turret", "effect": "cannon"},
-		{"arc": 120, "volly": 6, "reload": 3, "damage": 20, "range": 500, "type": "hull", "effect": "mg"}
+		{"name": "cannon", "arc": 360, "volly": 1, "reload": 2, "damage": 100, "range": 500, "speed":500, "type": "turret", "effect": "cannon", "sound":"res://sounds/weapons/cannon1.mp3"},
+		{"name": "coax", "arc": 120, "volly": 5, "reload": 4, "damage": 20, "range": 400, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-heavy.mp3"}
 	],
-	"sounds_selected": [],
-	"sounds_affirmative": [],
-	"sounds_move": [],
+	"sounds_selected": ["res://sounds/voice/yup1.wav", "res://sounds/voice/yup2.wav"],
+	"sounds_affirmative": ["res://sounds/voice/agree1.wav", "res://sounds/voice/agree2.wav", "res://sounds/voice/agree3.wav"],
+	"sounds_move": ["res://sounds/other/tracks.mp3"],
 	"sounds_arrived": [],
 	"sounds_died": [],
 	"production_cost": [],
@@ -33,6 +36,15 @@ var velocity
 var selected := false
 var statuses := []
 var target_current = null
+var last_attack_time = {}
+var sound_effects = {
+	"selected": [],
+	"affirmative": [],
+	"arrived": [],
+	"move": [],
+	"died": [],
+}
+
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -40,7 +52,8 @@ func _ready() -> void:
 	_root = get_tree().get_nodes_in_group("nodes_root")[0]
 	_engine = get_tree().get_nodes_in_group("nodes_engine")[0]
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
-
+	
+	initiate_soundsystem()
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -52,6 +65,7 @@ func _physics_process(delta: float) -> void:
 	align_turret(delta)
 	sync_turret(delta)
 	make_particles(delta)
+	attempt_attack(delta)
 
 		
 	
@@ -188,7 +202,85 @@ func align_turret(delta):
 	var max_turn = turret_rotation_speed * delta
 	$TurretRay.global_rotation += clamp(angle_diff, -max_turn, max_turn)
 	
+func attempt_attack(delta):
+	
+	if target_current == null:
+		return
+		
+	for weapon in stats.weapons:		
+		if not last_attack_time.has(weapon.name):
+			last_attack_time[weapon.name] = 0
+		var distance = get_distance_to_target(self, target_current)
+		if distance <= weapon.range:
+			if is_facing_target($TurretRay, target_current):
+				if Time.get_ticks_msec() / 1000.0 - last_attack_time[weapon.name] >= weapon.reload:
+					last_attack_time[weapon.name] = Time.get_ticks_msec() / 1000.0
+						
+					for i in weapon.volly:
+						var projectile = projectile_scene.instantiate()
+						get_tree().current_scene.add_child(projectile)
+
+						get_node("SoundWeapon_"+weapon.name).pitch_scale = randf_range(0.95, 1.05)
+						get_node("SoundWeapon_"+weapon.name).play()						
+						if is_instance_valid(target_current):							
+							projectile.shooter = self
+							projectile.effect = weapon.effect
+							projectile.speed = weapon.speed
+							projectile.damage = weapon.damage / weapon.volly
+							projectile.fire(global_position, target_current.global_position)
+							await get_tree().create_timer(0.1).timeout	
+	
 func no_orders(delta):
 	var targets = _engine.units.filter(func(u): return u != self)
 	if targets.size() > 0:
 		target_current = targets[0]
+		
+func get_distance_to_target(unit: Node2D, target: Node2D) -> float:
+	var center_distance = unit.global_position.distance_to(target.global_position)
+	var unit_radius = get_unit_radius(unit)
+	var target_radius = get_unit_radius(target)
+	var edge_to_edge_distance = center_distance - (unit_radius + target_radius)
+	return max(edge_to_edge_distance, 0.0)
+	
+func get_unit_radius(unit: Node2D) -> float:
+	var shape = unit.get_node("BodyCollision/CollisionShape2D").shape
+	if shape is CircleShape2D:
+		return shape.radius
+	elif shape is RectangleShape2D:
+		return shape.extents.length()
+	else:
+		return 0.0  # Fallback if unknown shape		
+		
+func is_facing_target(entity, target: Node2D, tolerance_degrees: float = 5.0) -> bool:
+	var to_target = (target.global_position - entity.global_position).normalized()
+	var forward = Vector2.RIGHT.rotated(entity.global_rotation)
+	var angle_diff = rad_to_deg(forward.angle_to(to_target))
+	return abs(angle_diff) <= tolerance_degrees		
+	
+func initiate_soundsystem():
+	for weapon in stats.weapons:
+		var weapon_audio = AudioStreamPlayer2D.new()
+		weapon_audio.name = "SoundWeapon_"+weapon.name
+		weapon_audio.volume_db = -10
+		weapon_audio.stream = load(weapon.sound)
+		add_child(weapon_audio)
+		
+	for soundres in stats.sounds_selected:
+		sound_effects["selected"].push_back(load(soundres))
+		
+	for soundres in stats.sounds_affirmative:
+		sound_effects["affirmative"].push_back(load(soundres))
+		
+	for soundres in stats.sounds_arrived:
+		sound_effects["arrived"].push_back(load(soundres))
+
+	for soundres in stats.sounds_move:
+		sound_effects["move"].push_back(load(soundres))
+
+	for soundres in stats.sounds_died:
+		sound_effects["died"].push_back(load(soundres))
+		
+func play_sound(type):
+	if sound_effects.has(type) and sound_effects[type].size() > 0:
+		$SoundEffect.stream = sound_effects[type].pick_random()
+		$SoundEffect.play()

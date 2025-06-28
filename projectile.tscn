@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3 uid="uid://cu2dkp0s1nfs2"]
+
+[ext_resource type="Script" uid="uid://blhcgm3ss3fsr" path="res://projectile.gd" id="1_a85iw"]
+[ext_resource type="PackedScene" uid="uid://d0h7jeq68v1ns" path="res://impacts.tscn" id="2_dgwo2"]
+[ext_resource type="Texture2D" uid="uid://btlujplcnfutt" path="res://effects/shell.png" id="2_qxf0c"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_dgwo2"]
+radius = 8.0
+
+[node name="Projectile" type="Area2D"]
+collision_layer = 2
+script = ExtResource("1_a85iw")
+hit_effect_scene = ExtResource("2_dgwo2")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+rotation = 1.5708
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_qxf0c")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_dgwo2")

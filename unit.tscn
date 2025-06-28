@@ -1,6 +1,7 @@
-[gd_scene load_steps=13 format=3 uid="uid://b6b2x5o0e6wcn"]
+[gd_scene load_steps=14 format=3 uid="uid://b6b2x5o0e6wcn"]
 
 [ext_resource type="Script" uid="uid://cr54rlvig065h" path="res://unit.gd" id="1_btf8p"]
+[ext_resource type="PackedScene" uid="uid://cu2dkp0s1nfs2" path="res://projectile.tscn" id="2_baxm0"]
 [ext_resource type="SpriteFrames" uid="uid://cclts2rgyk2v2" path="res://units/tank_medium/tank_medium.tres" id="2_ctwoc"]
 [ext_resource type="Texture2D" uid="uid://b7ralt7gk3lf8" path="res://effects/selected.png" id="3_5wnup"]
 [ext_resource type="Texture2D" uid="uid://b5366gklpwyt7" path="res://effects/puff.png" id="3_davkp"]
@@ -27,8 +28,9 @@ bg_color = Color(0.158472, 0.158472, 0.158472, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_of1k5"]
 bg_color = Color(0.454524, 0.454524, 0.454524, 1)
 
-[node name="Node2D" type="Node2D"]
+[node name="Unit" type="Node2D"]
 script = ExtResource("1_btf8p")
+projectile_scene = ExtResource("2_baxm0")
 
 [node name="BodySprite" type="AnimatedSprite2D" parent="."]
 z_index = 3
@@ -44,7 +46,8 @@ offset = Vector2(5, 10)
 
 [node name="DustParticles" type="CPUParticles2D" parent="."]
 z_index = 1
-position = Vector2(-48, 0)
+position = Vector2(-32, 0)
+scale = Vector2(0.5, 0.5)
 amount = 5
 texture = ExtResource("3_davkp")
 speed_scale = 0.8
@@ -117,3 +120,5 @@ show_percentage = false
 layout_mode = 2
 texture = ExtResource("5_1sk4h")
 expand_mode = 2
+
+[node name="SoundEffect" type="AudioStreamPlayer2D" parent="."]

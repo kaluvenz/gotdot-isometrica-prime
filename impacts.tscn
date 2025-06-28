@@ -1,0 +1,57 @@
+[gd_scene load_steps=12 format=3 uid="uid://d0h7jeq68v1ns"]
+
+[ext_resource type="Script" uid="uid://y1wxv1ebr50p" path="res://impacts.gd" id="1_8v2u2"]
+[ext_resource type="Texture2D" uid="uid://d2wfirtd6pcys" path="res://art/bang1.png" id="1_tklx6"]
+[ext_resource type="Texture2D" uid="uid://tha1qshtbu4" path="res://art/bang2.png" id="2_8v2u2"]
+[ext_resource type="Texture2D" uid="uid://cq5bf0d3knew" path="res://art/bang3.png" id="3_x23yl"]
+[ext_resource type="Texture2D" uid="uid://chxrii7sslqq5" path="res://art/bang4.png" id="4_oy8p2"]
+[ext_resource type="Texture2D" uid="uid://d1st1rt7yvm1o" path="res://art/bang5.png" id="5_7dmdw"]
+[ext_resource type="Texture2D" uid="uid://c34o38opfcywg" path="res://art/bang6.png" id="6_l34g3"]
+[ext_resource type="Texture2D" uid="uid://qk7v8k21hx2b" path="res://art/bang7.png" id="7_xcvpv"]
+[ext_resource type="Texture2D" uid="uid://dti7bbm5f6qtl" path="res://art/bang8.png" id="8_6y2vs"]
+[ext_resource type="Texture2D" uid="uid://djlrw6lpa7ftu" path="res://art/bang9.png" id="9_e40g7"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_e0c6a"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_tklx6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_8v2u2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_x23yl")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_oy8p2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_7dmdw")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_l34g3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_xcvpv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_6y2vs")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_e40g7")
+}],
+"loop": false,
+"name": &"hit",
+"speed": 60.0
+}]
+
+[node name="Node2D" type="Node2D"]
+script = ExtResource("1_8v2u2")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+scale = Vector2(0.5, 0.5)
+sprite_frames = SubResource("SpriteFrames_e0c6a")
+animation = &"hit"
+frame = 8
+frame_progress = 1.0
