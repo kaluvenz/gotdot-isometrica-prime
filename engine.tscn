@@ -3,4 +3,5 @@
 [ext_resource type="Script" uid="uid://c16hslfa1x0v2" path="res://engine.gd" id="1_xrjxd"]
 
 [node name="Node2D" type="Node2D"]
+process_mode = 1
 script = ExtResource("1_xrjxd")

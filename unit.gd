@@ -6,6 +6,7 @@ var _map
 @export var projectile_scene: PackedScene
 var ref = "0x00000"
 var movement_destinations = [Vector2(300,300), Vector2(300,-300), Vector2(-300,-300), Vector2(-300,300),Vector2(300,300), Vector2(300,-300), Vector2(-300,-300), Vector2(-300,300)]
+var movement_navigation_points = []
 var player = 1
 var stats := {
 	"name": "Medium Tank",
@@ -44,6 +45,16 @@ var sound_effects = {
 	"move": [],
 	"died": [],
 }
+var sound_effects_last = {
+	"selected": 0,
+	"affirmative": 0,
+	"arrived": 0,
+	"move": 0,
+	"died": 0,
+}
+const MOVE_MODE_APPEND = "append"
+const MOVE_MODE_REPLACE = "replace"
+const SOUND_EFFECT_COOLDOWN_MS = 2000
 
 
 # Called when the node enters the scene tree for the first time.
@@ -109,14 +120,33 @@ func update_facing():
 	if $ShadowSprite.animation != animation_frame:
 		$ShadowSprite.animation = animation_frame
 				
+func move_to_point(point, mode):
+	if mode == MOVE_MODE_APPEND:
+		movement_destinations.push_back(point)
+	elif mode == MOVE_MODE_REPLACE:
+		movement_navigation_points.clear()
+		movement_destinations.clear()
+		movement_destinations.push_front(point)
+		
+	play_sound("affirmative")
+	play_sound("move")
+				
 func move_unit(delta: float) -> void:
-	if movement_destinations.size() == 0:
+	var target_position = null
+	
+	if movement_navigation_points.size() == 0 and movement_destinations.size() > 0:
+		print("No Nav, Has Path")
+		$NavAgent.target_position = movement_destinations[0]
+		$NavAgent.get_next_path_position()
+		return
+	elif movement_navigation_points.size() == 0 and movement_destinations.size() == 0:
 		is_moving = false
 		return
-	else:
-		is_moving = true	
-		
-	var target_position = movement_destinations[0]
+	elif movement_navigation_points.size() > 0:		
+		is_moving = true
+		target_position = movement_navigation_points[0]
+		$NavAgent.get_next_path_position()
+	
 	var to_target = target_position - global_position
 	var desired_angle = to_target.angle()	
 	var angle_diff = wrapf(desired_angle - rotation, -PI, PI)
@@ -124,9 +154,10 @@ func move_unit(delta: float) -> void:
 	rotation += clamp(angle_diff, -max_turn, max_turn)
 	var move_dir = Vector2.RIGHT.rotated(rotation)
 	velocity = move_dir * stats.movement_speed	
+	$NavAgent.set_velocity(velocity)
 	global_position += velocity * delta
 	update_facing()
-	if global_position.distance_to(target_position) < 5:
+	if global_position.distance_to(target_position) < 20:
 		movement_destinations.pop_front()
 		
 func sync_turret(delta):
@@ -231,9 +262,10 @@ func attempt_attack(delta):
 							await get_tree().create_timer(0.1).timeout	
 	
 func no_orders(delta):
-	var targets = _engine.units.filter(func(u): return u != self)
-	if targets.size() > 0:
-		target_current = targets[0]
+	#var targets = _engine.units.filter(func(u): return u != self)
+	#if targets.size() > 0:
+	#	target_current = targets[0]
+	pass
 		
 func get_distance_to_target(unit: Node2D, target: Node2D) -> float:
 	var center_distance = unit.global_position.distance_to(target.global_position)
@@ -282,5 +314,29 @@ func initiate_soundsystem():
 		
 func play_sound(type):
 	if sound_effects.has(type) and sound_effects[type].size() > 0:
-		$SoundEffect.stream = sound_effects[type].pick_random()
-		$SoundEffect.play()
+		if sound_effects_last[type] < Time.get_ticks_msec() - SOUND_EFFECT_COOLDOWN_MS:
+			sound_effects_last[type] = Time.get_ticks_msec()
+			if type == "move":
+				$SoundEffectMechanical.stream = sound_effects[type].pick_random()
+				$SoundEffectMechanical.play()
+			else:
+				$SoundEffectVoice.stream = sound_effects[type].pick_random()
+				$SoundEffectVoice.play()
+
+
+func _on_nav_agent_path_changed() -> void:	
+	print("Nav Agent Path Change", $NavAgent.get_current_navigation_path())
+	movement_navigation_points.clear()
+	for waypoint in $NavAgent.get_current_navigation_path():
+		movement_navigation_points.push_back(waypoint)
+
+func _on_nav_agent_waypoint_reached(details: Dictionary) -> void:
+	print("Nav Agent Waypoint Reached")	
+	if movement_navigation_points.has(details.position):
+		var apos = movement_navigation_points.find(details.position)
+		movement_navigation_points.pop_at(apos)
+
+func _on_nav_agent_target_reached() -> void:
+	print("Nav Agent Target Reached")
+	movement_navigation_points.clear()
+	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))

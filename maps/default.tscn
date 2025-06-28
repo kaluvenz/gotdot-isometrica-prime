@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=4 uid="uid://cghvy6aor8ymm"]
+[gd_scene load_steps=8 format=4 uid="uid://cghvy6aor8ymm"]
 
 [ext_resource type="Texture2D" uid="uid://c4x351msqiae5" path="res://tiles/grass-2x2.png" id="1_0n5sb"]
 [ext_resource type="Script" uid="uid://cc0pkhfj7ld66" path="res://maps/default.gd" id="2_t67o2"]
@@ -7,12 +7,6 @@
 vertices = PackedVector2Array(64, 0, 0, 32, -64, 0, 0, -32)
 polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
 outlines = Array[PackedVector2Array]([PackedVector2Array(0, -32, -64, 0, 0, 32, 64, 0)])
-agent_radius = 0.0
-
-[sub_resource type="NavigationPolygon" id="NavigationPolygon_yxxav"]
-vertices = PackedVector2Array(-64, 0, -22.7344, -20.6328, -27, 5, 0, 32, 0, 21, 26, 7, 22.9609, -20.5234, 64, 0)
-polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 0, 2, 4), PackedInt32Array(5, 6, 7), PackedInt32Array(5, 7, 3, 4)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(0, 32, -64, 0, -22.7347, -20.6326, -27, 5, 0, 21, 26, 7, 22.9605, -20.5197, 64, 0)])
 agent_radius = 0.0
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_na5r1"]
@@ -35,7 +29,6 @@ texture_region_size = Vector2i(128, 64)
 1:0/0 = 0
 1:0/0/navigation_layer_0/polygon = SubResource("NavigationPolygon_na5r1")
 0:1/0 = 0
-0:1/0/navigation_layer_0/polygon = SubResource("NavigationPolygon_yxxav")
 1:1/0 = 0
 1:1/0/navigation_layer_0/polygon = SubResource("NavigationPolygon_xn7up")
 

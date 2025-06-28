@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dhn56felqklxe" path="res://camera_2d.gd" id="2_pyidc"]
 
 [node name="Node2D" type="Node2D"]
+process_mode = 3
 script = ExtResource("1_pyidc")
 
 [node name="Camera2D" type="Camera2D" parent="."]

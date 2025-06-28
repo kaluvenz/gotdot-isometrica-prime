@@ -10,18 +10,19 @@ func _ready() -> void:
 	add_to_group("nodes_engine")
 	game_map = load("res://map.tscn").instantiate()
 	add_child(game_map)
-	
-	spawn_unit()
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	if Time.get_ticks_msec() > 7000 and units.size() < 2:
-		spawn_unit()
+	var pos = Vector2(-500,-500)
+	if Time.get_ticks_msec() > 500 and units.size() < 12:
+		spawn_unit(PLAYER, pos + Vector2(units.size() * 200, units.size() * 200))
 	pass
 	
-func spawn_unit():
+func spawn_unit(player, pos: Vector2):
 	var unit_scene = load("res://unit.tscn")
 	var unit_instance = unit_scene.instantiate()
+	unit_instance.player = player
+	unit_instance.global_position = pos
 	game_map.add_child(unit_instance)
 
 	units.push_front(unit_instance)
@@ -34,25 +35,30 @@ func _input(event):
 	
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var node = get_node_at_mouse(click_pos)
-		if node != null and node.get_parent().is_in_group("entities_unit"):
-			var clicked_unit = node.get_parent()
-			if clicked_unit.player == PLAYER:
+		if node != null and node.is_in_group("entities_unit"):
+			if node.player == PLAYER:
 				if Input.is_key_pressed(KEY_SHIFT):
-					if clicked_unit.selected == true:
-						clicked_unit.selected = false
+					if node.selected == true:
+						node.selected = false
 					else:
-						clicked_unit.selected = true	
+						node.selected = true	
 				else:	
 					for deselect_unit in units.filter(func(u): return u.selected):
 						deselect_unit.selected = false
-					clicked_unit.selected = true
-					clicked_unit.play_sound("selected")
-				get_viewport().set_input_as_handled()
+					node.selected = true
+					node.play_sound("selected")				
 			else:
 				#attack
 				pass	
+		else: # We did not click a unit
+			var selected_units = units.filter(func(u): return u.player == PLAYER and u.selected == true)
+			if selected_units.size() > 0:
+				if Input.is_key_pressed(KEY_SHIFT):
+					move_units(selected_units, click_pos, Unit.MOVE_MODE_APPEND)
+				else:
+					move_units(selected_units, click_pos, Unit.MOVE_MODE_REPLACE)
 		
-func get_node_at_mouse(mouse_pos: Vector2) -> Node2D:
+func get_node_at_mouse(mouse_pos: Vector2):
 	var space_state = get_world_2d().direct_space_state
 	var query := PhysicsPointQueryParameters2D.new()
 	query.position = mouse_pos
@@ -63,5 +69,98 @@ func get_node_at_mouse(mouse_pos: Vector2) -> Node2D:
 	var result = get_world_2d().direct_space_state.intersect_point(query, 1)
 
 	if result.size() > 0:
-		return result[0].get("collider")  # The actual node
-	return null		
+		return result[0].get("collider").get_parent()  # The actual node
+	return null	
+	
+#func move_units(selected_units, point, mode):
+#	for mu in selected_units:
+#		mu.move_to_point(point, mode)
+
+func move_units(selected_units, point, mode):
+	var formation_positions = build_formation_grid(point, selected_units)
+	var arrival_times = get_arrival_times(selected_units, point)
+
+	var units_with_times = []
+	for i in range(selected_units.size()):
+		units_with_times.append({
+			"unit": selected_units[i],
+			"time": arrival_times[i]
+		})
+
+	units_with_times.sort_custom(func(a, b): return -1 if a["time"] < b["time"] else (1 if a["time"] > b["time"] else 0))
+
+	for i in range(units_with_times.size()):
+		var mu = units_with_times[i]["unit"]
+		var target_pos = formation_positions[i]
+		mu.move_to_point(target_pos, mode)
+
+func get_unit_size(unit) -> Vector2:
+	var collision_shape = unit.get_node("BodyCollision/CollisionShape2D")
+	if collision_shape and collision_shape.shape:
+		var shape = collision_shape.shape
+		if shape is RectangleShape2D:
+			return shape.extents * 2  # extents is half-size, so *2 for full size
+		elif shape is CircleShape2D:
+			var diameter = shape.radius * 2
+			return Vector2(diameter, diameter)
+		else:
+			# Add support for other shapes if needed
+			return Vector2(32, 32)  # default fallback size
+	return Vector2(32, 32)  # fallback if no collision shape found
+	
+func get_arrival_times(units: Array, target: Vector2) -> Array:
+	var times = []
+	for mu in units:
+		var dist = mu.global_position.distance_to(target)
+		var speed = max(mu.stats.movement_speed, 0.01)  # avoid div by zero
+		times.append(dist / speed)
+	return times	
+	
+func build_formation_grid(center: Vector2, units: Array, spacing_margin: float = 4.0) -> Array:
+	var unit_count = units.size()
+	var grid_size = int(ceil(sqrt(unit_count)))
+	
+	var col_widths = []
+	var row_heights = []
+	for i in range(grid_size):
+		col_widths.append(0.0)
+		row_heights.append(0.0)
+	
+	# Get sizes dynamically from colliders
+	var sizes = []
+	for mu in units:
+		sizes.append(get_unit_size(mu))
+	
+	for i in range(unit_count):
+		var row = i / grid_size
+		var col = i % grid_size
+		var size = sizes[i]
+		col_widths[col] = max(col_widths[col], size.x + spacing_margin)
+		row_heights[row] = max(row_heights[row], size.y + spacing_margin)
+	
+	var col_offsets = []
+	var offset = 0.0
+	for w in col_widths:
+		col_offsets.append(offset)
+		offset += w
+	var total_width = offset
+	for i in range(col_offsets.size()):
+		col_offsets[i] -= total_width * 0.5
+	
+	var row_offsets = []
+	offset = 0.0
+	for h in row_heights:
+		row_offsets.append(offset)
+		offset += h
+	var total_height = offset
+	for i in range(row_offsets.size()):
+		row_offsets[i] -= total_height * 0.5
+	
+	var positions = []
+	for i in range(unit_count):
+		var row = i / grid_size
+		var col = i % grid_size
+		var pos = center + Vector2(col_offsets[col], row_offsets[row])
+		positions.append(pos)
+	
+	return positions

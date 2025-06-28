@@ -28,7 +28,7 @@ bg_color = Color(0.158472, 0.158472, 0.158472, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_of1k5"]
 bg_color = Color(0.454524, 0.454524, 0.454524, 1)
 
-[node name="Unit" type="Node2D"]
+[node name="Node2D" type="Node2D"]
 script = ExtResource("1_btf8p")
 projectile_scene = ExtResource("2_baxm0")
 
@@ -121,4 +121,19 @@ layout_mode = 2
 texture = ExtResource("5_1sk4h")
 expand_mode = 2
 
-[node name="SoundEffect" type="AudioStreamPlayer2D" parent="."]
+[node name="SoundEffectVoice" type="AudioStreamPlayer2D" parent="."]
+
+[node name="SoundEffectMechanical" type="AudioStreamPlayer2D" parent="."]
+volume_db = -20.0
+max_distance = 1000.0
+
+[node name="NavAgent" type="NavigationAgent2D" parent="."]
+path_desired_distance = 50.0
+target_desired_distance = 50.0
+simplify_path = true
+simplify_epsilon = 0.1
+debug_enabled = true
+
+[connection signal="path_changed" from="NavAgent" to="." method="_on_nav_agent_path_changed"]
+[connection signal="target_reached" from="NavAgent" to="." method="_on_nav_agent_target_reached"]
+[connection signal="waypoint_reached" from="NavAgent" to="." method="_on_nav_agent_waypoint_reached"]
