@@ -19,7 +19,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var pos = Vector2(-500,-500)
 	if Time.get_ticks_msec() > 500 and units.size() < 12:
-		spawn_unit(PLAYER, pos + Vector2(units.size() * 200, units.size() * 200))
+		spawn_unit((units.size() % 2)+1, pos + Vector2(units.size() * 200, units.size() * 200))
 	pass
 	
 func spawn_unit(player, pos: Vector2):
@@ -57,7 +57,7 @@ func _input(event):
 
 			var rect := Rect2(top_left, size)
 			for unit in get_tree().get_nodes_in_group("entities_unit"):
-				if rect.has_point(unit.global_position):
+				if rect.has_point(unit.global_position) and unit.player == PLAYER:
 					unit.selected = true
 			drag_start = null
 			drag_end = null		
@@ -79,8 +79,9 @@ func _input(event):
 						node.selected = true
 						node.play_sound("selected")				
 				else:
-					#attack
-					pass	
+					for selected_unit in units.filter(func(u): return u.player == PLAYER and u.selected == true):
+						selected_unit.target_current = node
+						pass
 			else: # We did not click a unit
 				var selected_units = units.filter(func(u): return u.player == PLAYER and u.selected == true)
 				if selected_units.size() > 0:

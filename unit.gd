@@ -19,13 +19,13 @@ var stats := {
 	"health": 300,
 	"weapons": [
 		{"name": "cannon", "arc": 360, "volly": 1, "reload": 2, "damage": 100, "range": 500, "speed":500, "type": "turret", "effect": "cannon", "sound":"res://sounds/weapons/cannon1.mp3"},
-		{"name": "coax", "arc": 120, "volly": 5, "reload": 4, "damage": 20, "range": 400, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-heavy.mp3"}
+		{"name": "coax", "arc": 120, "volly": 9, "reload": 4, "damage": 20, "range": 400, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-light.mp3"}
 	],
 	"sounds_selected": ["res://sounds/voice/yup1.wav", "res://sounds/voice/yup2.wav"],
 	"sounds_affirmative": ["res://sounds/voice/agree1.wav", "res://sounds/voice/agree2.wav", "res://sounds/voice/agree3.wav"],
 	"sounds_move": ["res://sounds/other/tracks.mp3"],
 	"sounds_arrived": [],
-	"sounds_died": [],
+	"sounds_died": ["res://sounds/other/explode.wav"],
 	"production_cost": [],
 	"production_time": [],
 }
@@ -61,6 +61,13 @@ var blocked_maneuver = {
 	"type": null,
 	"until" : 0
 }
+var colour_schemes = {
+	"base": Color(0, 0, 0, 1),
+	"red": Color(2, 0, 0, 1),
+	"green": Color(0, 0.5, 0, 1),
+	"blue": Color(0, 0, 0.5, 1)
+	}
+var is_dead := false
 
 
 # Called when the node enters the scene tree for the first time.
@@ -71,28 +78,34 @@ func _ready() -> void:
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
 	
 	initiate_soundsystem()
+	initiate_stats()
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	update_hud(delta)
+	
+	if target_current != null and (not is_instance_valid(target_current) or target_current.is_dead == true):
+		target_current = null
+	
 	no_orders(delta)
 	
 func _physics_process(delta: float) -> void:
-	if stats.types.has("mobile"):
-		if movement_destinations.size() > 0:
-			move_unit(delta)
-			fix_blocked(delta)
-		else:
-			is_moving = false
-	
-	if stats.weapons.filter(func(w): return w.type == "turret").size() > 0:
-		align_turret(delta)
-		sync_turret(delta)
+	if is_dead == false:
+		if stats.types.has("mobile"):
+			if movement_destinations.size() > 0:
+				move_unit(delta)
+				fix_blocked(delta)
+			else:
+				is_moving = false
 		
-	make_particles(delta)
-	
-	if stats.weapons.size() > 0:
-		attempt_attack(delta)
+		if stats.weapons.filter(func(w): return w.type == "turret").size() > 0:
+			align_turret(delta)
+			sync_turret(delta)
+			
+		make_particles(delta)
+		
+		if stats.weapons.size() > 0:
+			attempt_attack(delta)
 
 func set_size(requested_size: int):
 	var texture_size
@@ -117,6 +130,16 @@ func set_size(requested_size: int):
 	
 	$BodySprite.scale = required_scale / texture_size
 	$ShadowSprite.scale = required_scale / texture_size	
+	
+	if player == 2:
+		$StructureSprite.modulate = colour_schemes.red
+		$BodySprite.modulate = colour_schemes.red 
+	elif player == 3:
+		$StructureSprite.modulate = colour_schemes.green
+		$BodySprite.modulate = colour_schemes.green 		
+	elif player == 4:
+		$StructureSprite.modulate = colour_schemes.blue
+		$BodySprite.modulate = colour_schemes.blue 		
 	
 	$BodyCollision/CollisionShape2D.shape.size = required_scale / dimension_scale
 	$BumpCollision/CollisionShape2D.shape.size = required_scale / dimension_scale
@@ -184,15 +207,22 @@ func move_to_point(point, mode):
 				
 func fix_blocked(delta: float):
 	if blocked_maneuver.type == null and blocked_since != null:
-		if blocked_since < Time.get_ticks_msec() - 3000:
-			# Try unblocking method #3
+		if blocked_since < Time.get_ticks_msec() - 5000:
+			print("Blocked for 5s - cancelling move")
+			movement_navigation_points.clear()
+			movement_destinations.clear()
+			$NavAgent.target_position = global_position
+			is_moving = false
 			pass			
-		elif blocked_since < Time.get_ticks_msec() - 2000:
-			# Try unblocking method #2
+		elif blocked_since < Time.get_ticks_msec() - 4000:
+			blocked_maneuver.type = "unblock_method_2"
+			blocked_maneuver.until = Time.get_ticks_msec() + 1000
+			print("Blocked for 4s - attempting unblock method 2")
 			pass
 		elif blocked_since < Time.get_ticks_msec() - 1000:		
 			blocked_maneuver.type = "unblock_method_1"
-			blocked_maneuver.until = Time.get_ticks_msec() + 5000
+			blocked_maneuver.until = Time.get_ticks_msec() + 3000
+			print("Blocked for 1s - attempting unblock method 1")
 			pass
 		else:		
 			#unblock_method_1(delta)			
@@ -313,29 +343,41 @@ func attempt_attack(delta):
 	
 	if target_current == null:
 		return
-		
+				
+	var weapons_out_of_range = []
+	var weapons_out_of_arc = []
 	for weapon in stats.weapons:		
 		if not last_attack_time.has(weapon.name):
-			last_attack_time[weapon.name] = 0
+			last_attack_time[weapon.name] = 0		
 		var distance = get_distance_to_target(self, target_current)
 		if distance <= weapon.range:
-			if is_facing_target($TurretRay, target_current):
-				if Time.get_ticks_msec() / 1000.0 - last_attack_time[weapon.name] >= weapon.reload:
-					last_attack_time[weapon.name] = Time.get_ticks_msec() / 1000.0
+			if weapon.type == "turret":
+				if is_facing_target($TurretRay, target_current):
+					conduct_fireplan(weapon, target_current)
+			else:
+				if is_facing_target(self, target_current, weapon.arc / 2):
+					conduct_fireplan(weapon, target_current)
+				else:
+					weapons_out_of_arc.push_back(weapon)			
+		else:
+			weapons_out_of_range.push_back(weapon)
+	
+func conduct_fireplan(weapon, target):
+	if Time.get_ticks_msec() / 1000.0 - last_attack_time[weapon.name] >= weapon.reload:
+		last_attack_time[weapon.name] = Time.get_ticks_msec() / 1000.0
+		get_node("SoundWeapon_"+weapon.name).pitch_scale = randf_range(0.95, 1.05)
+		get_node("SoundWeapon_"+weapon.name).play()
+		for i in weapon.volly:
+			var projectile = projectile_scene.instantiate()
+			get_tree().current_scene.add_child(projectile)
 						
-					for i in weapon.volly:
-						var projectile = projectile_scene.instantiate()
-						get_tree().current_scene.add_child(projectile)
-
-						get_node("SoundWeapon_"+weapon.name).pitch_scale = randf_range(0.95, 1.05)
-						get_node("SoundWeapon_"+weapon.name).play()						
-						if is_instance_valid(target_current):							
-							projectile.shooter = self
-							projectile.effect = weapon.effect
-							projectile.speed = weapon.speed
-							projectile.damage = weapon.damage / weapon.volly
-							projectile.fire(global_position, target_current.global_position)
-							await get_tree().create_timer(0.1).timeout	
+			if is_instance_valid(target_current):							
+				projectile.shooter = self
+				projectile.effect = weapon.effect
+				projectile.speed = weapon.speed
+				projectile.damage = weapon.damage / weapon.volly
+				projectile.fire(global_position, target_current.global_position)
+				await get_tree().create_timer(0.1).timeout		
 	
 func no_orders(delta):
 	#var targets = _engine.units.filter(func(u): return u != self)
@@ -364,6 +406,9 @@ func is_facing_target(entity, target: Node2D, tolerance_degrees: float = 5.0) ->
 	var forward = Vector2.RIGHT.rotated(entity.global_rotation)
 	var angle_diff = rad_to_deg(forward.angle_to(to_target))
 	return abs(angle_diff) <= tolerance_degrees		
+	
+func initiate_stats():
+	health = stats.health
 	
 func initiate_soundsystem():
 	for weapon in stats.weapons:
@@ -422,7 +467,7 @@ func _on_bump_collision_area_entered(area: Area2D) -> void:
 	var impassable = area.get_parent()
 	if area.name == "BodyCollision":
 		if not blocked_by.has(impassable):
-			print(ref, " blocked by ", impassable.ref)
+			#print(ref, " blocked by ", impassable.ref)
 			blocked_by.push_back(impassable)
 			if blocked_since == null:
 				blocked_since = Time.get_ticks_msec()
@@ -432,7 +477,7 @@ func _on_bump_collision_area_exited(area: Area2D) -> void:
 	var impassable = area.get_parent()
 	if area.name == "BodyCollision":
 		if blocked_by.has(impassable):
-			print(ref, " unblocked from ", impassable.ref)
+			#print(ref, " unblocked from ", impassable.ref)
 			blocked_by.pop_at(blocked_by.find(impassable))
 			if blocked_by.size() == 0:
 				blocked_since = null
@@ -450,5 +495,39 @@ func unblock_method_1(delta: float) -> void:
 	push_vector *= delta
 	
 	for other_unit in blocked_by:
-		if other_unit and other_unit.has_method("apply_external_push"):
+		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player:
 			other_unit.apply_external_push(push_vector)		
+
+func take_damage(damage, unit_responsible):
+	health -= damage	
+	if health <= 0:
+		death()
+	else:
+		# return fire!
+		if stats.weapons.size() > 0 and target_current == null and unit_responsible.player != player and is_moving == false:
+			target_current = unit_responsible
+			
+func death():
+	target_current = null
+	is_dead = true
+	movement_destinations.clear()
+	movement_navigation_points.clear()
+	if self in _engine.units:
+		_engine.units.erase(self)
+		
+	var explosion = preload("res://explosion.tscn").instantiate()
+	add_child(explosion)		
+	$HudNode.hide()
+	$StructureSprite.modulate = Color(0.2, 0.2, 0.2, 1)
+	$BodySprite.modulate = Color(0.2, 0.2, 0.2, 1)
+	$BodySprite.scale.y = $BodySprite.scale.y / 1.1
+	$BodySprite.rotation_degrees += 2
+	$StructureShadowSprite.hide()
+	$ShadowSprite.hide()
+	play_sound("died")
+	# Create a tween
+	var tween = get_tree().create_tween()
+	tween.tween_property($StructureSprite, "modulate:a", 0.0, 1.0)
+	tween.tween_property($BodySprite, "modulate:a", 0.0, 1.0)
+	await tween.finished
+	queue_free()

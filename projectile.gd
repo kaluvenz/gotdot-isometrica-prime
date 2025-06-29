@@ -24,10 +24,9 @@ func _physics_process(delta):
 
 func _on_area_entered(area):
 	var recipient = area.get_owner()
-	#if recipient and recipient.is_in_group("Units") and area != self.get_parent() and recipient != shooter:
-	if recipient and recipient.is_in_group("Units") and area != self.get_parent() and is_instance_valid(shooter) and is_instance_valid(recipient) and shooter.player != recipient.player:
+	if recipient and recipient.is_in_group("entities_unit") and area != self.get_parent() and is_instance_valid(shooter) and is_instance_valid(recipient) and shooter != recipient:
 		# Optionally call a method like `area.take_damage(damage)`
-		if recipient.dead == false:
+		if recipient.is_dead == false:
 			if hit_effect_scene:
 				var hit_effect = hit_effect_scene.instantiate()
 				get_tree().current_scene.add_child(hit_effect)
