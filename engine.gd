@@ -3,6 +3,10 @@ extends Node2D
 var game_map
 var units = []
 const PLAYER = 1
+# Drag Selecting
+var is_dragging := false
+var drag_start = null
+var drag_end = null
 
 
 # Called when the node enters the scene tree for the first time.
@@ -33,30 +37,73 @@ func _input(event):
 	var camera := get_viewport().get_camera_2d()
 	var click_pos = camera.get_global_mouse_position()	
 	
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var node = get_node_at_mouse(click_pos)
-		if node != null and node.is_in_group("entities_unit"):
-			if node.player == PLAYER:
-				if Input.is_key_pressed(KEY_SHIFT):
-					if node.selected == true:
-						node.selected = false
-					else:
-						node.selected = true	
-				else:	
-					for deselect_unit in units.filter(func(u): return u.selected):
-						deselect_unit.selected = false
-					node.selected = true
-					node.play_sound("selected")				
-			else:
-				#attack
-				pass	
-		else: # We did not click a unit
-			var selected_units = units.filter(func(u): return u.player == PLAYER and u.selected == true)
-			if selected_units.size() > 0:
-				if Input.is_key_pressed(KEY_SHIFT):
-					move_units(selected_units, click_pos, Unit.MOVE_MODE_APPEND)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
+		if is_dragging:
+			drag_end = click_pos
+			is_dragging = false
+		
+			$SelectionRect.visible = false
+			$SelectionRect.position = Vector2.ZERO
+			$SelectionRect.size = Vector2.ZERO
+			var top_left := Vector2(
+				min(drag_start.x, drag_end.x),
+				min(drag_start.y, drag_end.y)
+			)
+
+			var size := Vector2(
+				abs(drag_end.x - drag_start.x),
+				abs(drag_end.y - drag_start.y)
+			)
+
+			var rect := Rect2(top_left, size)
+			for unit in get_tree().get_nodes_in_group("entities_unit"):
+				if rect.has_point(unit.global_position):
+					unit.selected = true
+			drag_start = null
+			drag_end = null		
+		else:	
+			if drag_start.distance_to(click_pos) < 10:
+				drag_start = null
+				
+			var node = get_node_at_mouse(click_pos)
+			if node != null and node.is_in_group("entities_unit"):
+				if node.player == PLAYER:
+					if Input.is_key_pressed(KEY_SHIFT):
+						if node.selected == true:
+							node.selected = false
+						else:
+							node.selected = true	
+					else:	
+						for deselect_unit in units.filter(func(u): return u.selected and u.player == PLAYER):
+							deselect_unit.selected = false
+						node.selected = true
+						node.play_sound("selected")				
 				else:
-					move_units(selected_units, click_pos, Unit.MOVE_MODE_REPLACE)
+					#attack
+					pass	
+			else: # We did not click a unit
+				var selected_units = units.filter(func(u): return u.player == PLAYER and u.selected == true)
+				if selected_units.size() > 0:
+					if Input.is_key_pressed(KEY_SHIFT):
+						move_units(selected_units, click_pos, Unit.MOVE_MODE_APPEND)
+					else:
+						move_units(selected_units, click_pos, Unit.MOVE_MODE_REPLACE)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
+		drag_start = click_pos
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
+		for deselect_unit in units.filter(func(u): return u.selected and u.player == PLAYER):
+			deselect_unit.selected = false
+		
+	if event is InputEventMouseMotion and drag_start != null:
+		if drag_start.distance_to(click_pos) > 10:
+			is_dragging = true
+			$SelectionRect.visible = true
+			drag_end = click_pos
+			var rect := Rect2(drag_start, drag_end - drag_start)
+			rect = rect.abs()
+			$SelectionRect.position = rect.position
+			$SelectionRect.size = rect.size
+	
 		
 func get_node_at_mouse(mouse_pos: Vector2):
 	var space_state = get_world_2d().direct_space_state

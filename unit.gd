@@ -5,14 +5,14 @@ var _engine
 var _map
 @export var projectile_scene: PackedScene
 var ref = "0x00000"
-var movement_destinations = [Vector2(300,300), Vector2(300,-300), Vector2(-300,-300), Vector2(-300,300),Vector2(300,300), Vector2(300,-300), Vector2(-300,-300), Vector2(-300,300)]
+var movement_destinations = []
 var movement_navigation_points = []
 var player = 1
 var stats := {
 	"name": "Medium Tank",
 	"shortname": "tank_medium",
 	"spriteframe": "res://units/tank_medium/tank_medium.tres",
-	"types": ["combat", "mobile"], # combat, builder, mobile, immobile, production
+	"types": ["combat", "mobile"], # combat, builder, mobile, immobile, production, structure
 	"size": 200,
 	"movement_speed": 100,
 	"movement_turn_rate": 5,
@@ -33,7 +33,7 @@ var turret_rotation_speed = 3
 var health := 100.0
 var progress := 0.0
 var is_moving := false
-var velocity
+var velocity := Vector2.ZERO
 var selected := false
 var statuses := []
 var target_current = null
@@ -56,6 +56,11 @@ const MOVE_MODE_APPEND = "append"
 const MOVE_MODE_REPLACE = "replace"
 const SOUND_EFFECT_COOLDOWN_MS = 2000
 var blocked_by = []
+var blocked_since = null
+var blocked_maneuver = {
+	"type": null,
+	"until" : 0
+}
 
 
 # Called when the node enters the scene tree for the first time.
@@ -73,21 +78,46 @@ func _process(delta: float) -> void:
 	no_orders(delta)
 	
 func _physics_process(delta: float) -> void:
-	move_unit(delta)
-	align_turret(delta)
-	sync_turret(delta)
-	make_particles(delta)
-	attempt_attack(delta)
-
+	if stats.types.has("mobile"):
+		if movement_destinations.size() > 0:
+			move_unit(delta)
+			fix_blocked(delta)
+		else:
+			is_moving = false
+	
+	if stats.weapons.filter(func(w): return w.type == "turret").size() > 0:
+		align_turret(delta)
+		sync_turret(delta)
 		
+	make_particles(delta)
 	
-	
+	if stats.weapons.size() > 0:
+		attempt_attack(delta)
+
 func set_size(requested_size: int):
-	var texture_size = $BodySprite.sprite_frames.get_frame_texture("face_south", 0).get_size()
+	var texture_size
+	if stats.types.has("structure"):
+		texture_size = $StructureSprite.texture.get_size()
+		$StructureSprite.show()
+		$StructureShadowSprite.show()
+		$BodySprite.hide()
+		$ShadowSprite.hide()
+	else:
+		texture_size = $BodySprite.sprite_frames.get_frame_texture("face_south", 0).get_size()
+		$StructureSprite.hide()
+		$StructureShadowSprite.hide()
+		$BodySprite.show()
+		$ShadowSprite.show()
+		
 	var dimension_scale = texture_size.x / texture_size.y
 	var required_scale = Vector2(requested_size, requested_size / dimension_scale)
+	
+	$StructureSprite.scale = required_scale / texture_size
+	$StructureShadowSprite.scale = required_scale / texture_size
+	
 	$BodySprite.scale = required_scale / texture_size
-	$ShadowSprite.scale = required_scale / texture_size
+	$ShadowSprite.scale = required_scale / texture_size	
+	
 	$BodyCollision/CollisionShape2D.shape.size = required_scale / dimension_scale
 	$BumpCollision/CollisionShape2D.shape.size = required_scale / dimension_scale
 	$BumpCollision/CollisionShape2D.shape.size.x = 2
@@ -97,26 +127,43 @@ func update_facing():
 	var degrees = fposmod(rad_to_deg(rotation), 360)
 	var inverted_deg = 360 - degrees
 	var deg = fposmod(degrees + 90, 360)	
+	var facing_midpoint
 
 	var animation_frame
 	$BodySprite.rotation_degrees = inverted_deg
 	$ShadowSprite.rotation_degrees = inverted_deg
 	if deg >= 337.5 or deg < 22.5:
 		animation_frame = "face_north"
+		if deg >= 0:
+			facing_midpoint = 0
+		else:	
+			facing_midpoint = 360
 	elif deg >= 22.5 and deg < 67.5:
 		animation_frame = "face_northeast"
+		facing_midpoint = 45
 	elif deg >= 67.5 and deg < 112.5:
 		animation_frame = "face_east"
+		facing_midpoint = 90
 	elif deg >= 112.5 and deg < 157.5:
 		animation_frame = "face_southeast"
+		facing_midpoint = 135
 	elif deg >= 157.5 and deg < 202.5:
 		animation_frame = "face_south"
+		facing_midpoint = 180
 	elif deg >= 202.5 and deg < 247.5:
 		animation_frame = "face_southwest"
+		facing_midpoint = 235
 	elif deg >= 247.5 and deg < 292.5:
 		animation_frame =  "face_west"
+		facing_midpoint = 270
 	elif deg >= 292.5 and deg < 337.5:
+		facing_midpoint = 315
 		animation_frame = "face_northwest"
+		
+	var facing_offset = facing_midpoint - deg
+		
+	#$BodySprite.rotation_degrees -= facing_offset
+	#$ShadowSprite.rotation_degrees -= facing_offset		
 		
 	if $BodySprite.animation != animation_frame:
 		$BodySprite.animation = animation_frame
@@ -134,6 +181,28 @@ func move_to_point(point, mode):
 		
 	play_sound("affirmative")
 	play_sound("move")
+				
+func fix_blocked(delta: float):
+	if blocked_maneuver.type == null and blocked_since != null:
+		if blocked_since < Time.get_ticks_msec() - 3000:
+			# Try unblocking method #3
+			pass			
+		elif blocked_since < Time.get_ticks_msec() - 2000:
+			# Try unblocking method #2
+			pass
+		elif blocked_since < Time.get_ticks_msec() - 1000:		
+			blocked_maneuver.type = "unblock_method_1"
+			blocked_maneuver.until = Time.get_ticks_msec() + 5000
+			pass
+		else:		
+			#unblock_method_1(delta)			
+			pass			
+	else:
+		if blocked_maneuver.until < Time.get_ticks_msec():
+			blocked_maneuver.type = null
+		else:
+			if blocked_maneuver.type == "unblock_method_1":
+				unblock_method_1(delta)	
 				
 func move_unit(delta: float) -> void:
 	if blocked_by.size() > 0:
@@ -355,6 +424,8 @@ func _on_bump_collision_area_entered(area: Area2D) -> void:
 		if not blocked_by.has(impassable):
 			print(ref, " blocked by ", impassable.ref)
 			blocked_by.push_back(impassable)
+			if blocked_since == null:
+				blocked_since = Time.get_ticks_msec()
 
 
 func _on_bump_collision_area_exited(area: Area2D) -> void:
@@ -363,3 +434,21 @@ func _on_bump_collision_area_exited(area: Area2D) -> void:
 		if blocked_by.has(impassable):
 			print(ref, " unblocked from ", impassable.ref)
 			blocked_by.pop_at(blocked_by.find(impassable))
+			if blocked_by.size() == 0:
+				blocked_since = null
+				
+func apply_external_push(push_vector: Vector2) -> void:
+	# If this unit is not currently moving, nudge it
+	#if velocity.length() < 1.0:
+	global_position += push_vector
+		
+func unblock_method_1(delta: float) -> void:
+	var forward = Vector2.RIGHT.rotated(rotation)
+	var side = Vector2(0, -1) if abs(rad_to_deg(rotation)) <= 180 else Vector2(0, 1)
+
+	var push_vector = forward * 100.0 + side * 100.0
+	push_vector *= delta
+	
+	for other_unit in blocked_by:
+		if other_unit and other_unit.has_method("apply_external_push"):
+			other_unit.apply_external_push(push_vector)		

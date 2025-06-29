@@ -5,7 +5,6 @@ var playable_area
 var map_name = "default"
 
 
-
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	add_to_group("nodes_map")
