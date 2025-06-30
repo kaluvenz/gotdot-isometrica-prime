@@ -1,5 +1,4 @@
-class_name InterfaceGame
-extends Control
+extends CanvasLayer
 var _root
 var _engine
 var _map
@@ -12,8 +11,6 @@ func _ready() -> void:
 	_root = get_tree().get_nodes_in_group("nodes_root")[0]
 	_engine = get_tree().get_nodes_in_group("nodes_engine")[0]
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
-	
-	
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.

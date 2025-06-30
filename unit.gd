@@ -183,14 +183,17 @@ func update_facing():
 				break
 	
 	var facing_offset
-	if(deg > facing_midpoint):
+	if facing_midpoint == 0:
+		if deg >= 348.75:
+			facing_midpoint = 360
+		facing_offset = deg - facing_midpoint	
+	elif(deg > facing_midpoint):
 		facing_offset = deg - facing_midpoint
 	else:	
 		facing_offset = -abs(deg - facing_midpoint)
 	
-	print(facing_offset)
-	$BodySprite.rotation_degrees += facing_offset
-	$ShadowSprite.rotation_degrees += facing_offset		
+	$BodySprite.rotation_degrees += facing_offset / 2
+	$ShadowSprite.rotation_degrees += facing_offset / 2		
 		
 	if $BodySprite.animation != animation_frame:
 		$BodySprite.animation = animation_frame
@@ -217,7 +220,7 @@ func move_to_point(point, mode):
 func fix_blocked(delta: float):
 	if blocked_maneuver.type == null and blocked_since != null:
 		if blocked_since < Time.get_ticks_msec() - 5000:
-			print("Blocked for 5s - cancelling move")
+			#print("Blocked for 5s - cancelling move")
 			movement_navigation_points.clear()
 			movement_destinations.clear()
 			$NavAgent.target_position = global_position
@@ -229,12 +232,12 @@ func fix_blocked(delta: float):
 			blocked_maneuver.type = "unblock_method_2"
 			blocked_maneuver.point = left_point
 			blocked_maneuver.until = Time.get_ticks_msec() + 2000
-			print("Blocked for 4s - attempting unblock method 2")
+			#print("Blocked for 4s - attempting unblock method 2")
 			pass
 		elif blocked_since < Time.get_ticks_msec() - 1000:		
 			blocked_maneuver.type = "unblock_method_1"
 			blocked_maneuver.until = Time.get_ticks_msec() + 2000
-			print("Blocked for 1s - attempting unblock method 1")
+			#print("Blocked for 1s - attempting unblock method 1")
 			pass
 		else:		
 			pass			
@@ -276,8 +279,8 @@ func move_unit(delta: float) -> void:
 	$NavAgent.set_velocity(velocity)
 	global_position += velocity * delta
 	update_facing()
-	if global_position.distance_to(target_position) < 20:
-		movement_destinations.pop_front()
+	#if global_position.distance_to(target_position) < 20:
+		#movement_destinations.pop_front()
 		
 func sync_turret(delta):
 	var turret_facing = rad_to_deg($TurretRay.global_rotation)
@@ -355,7 +358,7 @@ func attempt_attack(delta):
 	for weapon in stats.weapons:		
 		if not last_attack_time.has(weapon.name):
 			last_attack_time[weapon.name] = 0		
-		var distance = get_distance_to_target(self, target_current)
+		var distance = get_distance_to_target(self, target_current, true)
 		if distance <= weapon.range:
 			if weapon.type == "turret":
 				if is_facing_target($TurretRay, target_current):
@@ -368,11 +371,20 @@ func attempt_attack(delta):
 		else:
 			weapons_out_of_range.push_back(weapon)
 			
-	if weapons_out_of_range.size() > 0:
+	if weapons_out_of_range.size() > 0 and movement_destinations.size() == 0:
 		weapons_out_of_range.sort_custom(func (w): return w.range < w.range)
 		var weapon = weapons_out_of_range[0]
-		var engagement_direction = (target_current.global_position - global_position).normalized()
-		var engagement_position = target_current.global_position - engagement_direction * weapon.range
+		
+		# Old Code - No Isometric Scaling
+		#var engagement_direction = (target_current.global_position - global_position).normalized()
+		#var engagement_position = target_current.global_position - engagement_direction * weapon.range
+		
+		# New Code - Isometric Scaling
+		var offset = target_current.global_position - global_position
+		offset.y *= _engine.y_scale 
+		var engagement_direction = offset.normalized()
+		engagement_direction.y /= _engine.y_scale
+		var engagement_position = target_current.global_position - engagement_direction * (weapon.range - $NavAgent.target_desired_distance)
 		movement_destinations.push_back(engagement_position)
 		
 	
@@ -399,12 +411,17 @@ func no_orders(delta):
 	#	target_current = targets[0]
 	pass
 		
-func get_distance_to_target(unit: Node2D, target: Node2D) -> float:
-	var center_distance = unit.global_position.distance_to(target.global_position)
-	var unit_radius = get_unit_radius(unit)
-	var target_radius = get_unit_radius(target)
-	var edge_to_edge_distance = center_distance - (unit_radius + target_radius)
-	return max(edge_to_edge_distance, 0.0)
+func get_distance_to_target(unit: Node2D, target: Node2D, apply_isometric_scaling = false) -> float:
+	#var center_distance = unit.global_position.distance_to(target.global_position)
+	#var unit_radius = get_unit_radius(unit)
+	#var target_radius = get_unit_radius(target)
+	#var edge_to_edge_distance = center_distance - (unit_radius + target_radius)
+	#return max(edge_to_edge_distance, 0.0)
+	var delta = target.global_position - unit.global_position
+	#print("Distance: ", delta.length())
+	delta.y *= _engine.y_scale
+	#print("Corrected Distance: ", delta.length())
+	return delta.length()
 	
 func get_unit_radius(unit: Node2D) -> float:
 	var shape = unit.get_node("BodyCollision/CollisionShape2D").shape
@@ -475,6 +492,7 @@ func _on_nav_agent_target_reached() -> void:
 	#print("Nav Agent Target Reached")
 	movement_navigation_points.clear()
 	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
+	is_moving = false
 
 
 func _on_bump_collision_area_entered(area: Area2D) -> void:
@@ -553,3 +571,10 @@ func death():
 	tween.tween_property($BodySprite, "modulate:a", 0.0, 1.0)
 	await tween.finished
 	queue_free()
+	
+func get_center_position(offset_x = 0, offset_y = 0):
+	var pos_x = global_position.x;
+	var pos_y = global_position.y;
+	pos_x -= offset_x
+	pos_y -= offset_y
+	return Vector2(pos_x, pos_y)	

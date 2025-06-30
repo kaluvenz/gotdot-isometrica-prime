@@ -8,14 +8,14 @@ var is_dragging := false
 var drag_start = null
 var drag_end = null
 var compass_points = [
+	{"from": 348.75, "to": 11.25,   "midpoint": 0,    "animation": "north", "frame": 12},
 	{"from": 191.25, "to": 213.75, "midpoint": 202.5, "animation": "south-southwest", "frame": 7},
 	{"from": 213.75, "to": 236.25, "midpoint": 225, "animation": "southwest", "frame": 0},
 	{"from": 236.25, "to": 258.75, "midpoint": 247.5, "animation": "west-southwest", "frame": 1},
 	{"from": 258.75, "to": 281.25, "midpoint": 270, "animation": "west", "frame": 8},
 	{"from": 281.25, "to": 303.75, "midpoint": 292.5, "animation": "west-northwest", "frame": 9},
 	{"from": 303.75, "to": 326.25, "midpoint": 315, "animation": "northwest", "frame": 10},
-	{"from": 326.25, "to": 348.75, "midpoint": 337.5, "animation": "north-northwest", "frame": 11},
-	{"from": 348.75, "to": 11.25,   "midpoint": 0,    "animation": "north", "frame": 12},
+	{"from": 326.25, "to": 348.75, "midpoint": 337.5, "animation": "north-northwest", "frame": 11},	
 	{"from": 11.25,  "to": 33.75,  "midpoint": 22.5,  "animation": "north-northeast", "frame": 13},
 	{"from": 33.75,  "to": 56.25,  "midpoint": 45,    "animation": "northeast", "frame": 14},
 	{"from": 56.25,  "to": 78.75,  "midpoint": 67.5,  "animation": "east-northeast", "frame": 15},
@@ -25,6 +25,7 @@ var compass_points = [
 	{"from": 146.25, "to": 168.75, "midpoint": 157.5, "animation": "south-southeast", "frame": 5},
 	{"from": 168.75, "to": 191.25, "midpoint": 180,   "animation": "south", "frame": 6},
 ]
+var y_scale = 1.5
 
 
 # Called when the node enters the scene tree for the first time.
@@ -33,8 +34,8 @@ func _ready() -> void:
 	game_map = load("res://map.tscn").instantiate()
 	add_child(game_map)
 
-	var pos = Vector2(-500,-500)
-	for i in range(0,11):
+	var pos = Vector2(0,0)
+	for i in range(0,2):
 		spawn_unit((i % 2)+1, pos + Vector2(i * 200, i * 200))
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.

@@ -3,6 +3,17 @@ var _root
 var _engine
 var playable_area
 var map_name = "default"
+var fog
+var mask_image : Image
+var mask_texture : ImageTexture
+var fog_mask_image
+var fog_brush_image
+var drawn_a_fog = false
+var mask_factor = 10
+var fog_vision = 1280
+var fog_update_timer := 0.0
+var fog_update_interval := 0.033  # seconds
+var shroud_layer
 
 
 # Called when the node enters the scene tree for the first time.
@@ -14,11 +25,82 @@ func _ready() -> void:
 	var map_instance = load("res://maps/"+map_name+".tscn").instantiate()
 	add_child(map_instance)
 	
+	shroud_layer = $Terrain.duplicate()
+	add_child(shroud_layer)
+	shroud_layer.clear()
+	shroud_layer.tile_set = preload("res://tiles/black.tres")
+	shroud_layer.z_index = 100
+
+	for x in $Terrain.get_used_cells():
+		shroud_layer.set_cell(x, 1, Vector2i(0,0))
+	
+	#var tile_size = $Terrain.tile_set.tile_size
+	#var used_rect = $Terrain.get_used_rect()
+	#playable_area = Vector2(used_rect.size.x * tile_size.x,  used_rect.size.y * tile_size.y)
+
 	var tile_size = $Terrain.tile_set.tile_size
 	var used_rect = $Terrain.get_used_rect()
-	playable_area = Vector2(used_rect.size.x * tile_size.x,  used_rect.size.y * tile_size.y)
+	var top_left = $Terrain.map_to_local(used_rect.position)
+	var bottom_right = $Terrain.map_to_local(used_rect.position + used_rect.size)
+	playable_area = bottom_right - top_left
 
+	var fog_texture = load("res://textures/black.png") as CompressedTexture2D
+	var fog_scale = Vector2(playable_area.x / fog_texture.get_size().x, playable_area.y / fog_texture.get_size().y)
+	$FogLayerSprite.position = Vector2(0, 0)
+	#$FogLayerSprite.rotation_degrees = 45 
+	$FogLayerSprite.texture = fog_texture
+	$FogLayerSprite.scale = fog_scale
+	create_fog_of_war_sprite()
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	pass
+	fog_update_timer += delta
+	if fog_update_timer >= fog_update_interval:
+		reveal_fog_of_war_sprite(_engine.PLAYER)
+		for unit in _engine.units.filter(func (u): return u.player == _engine.PLAYER):
+			hide_shroud_tiles(get_tiles_in_radius_scaled($Terrain.local_to_map(unit.global_position), 6))
+		fog_update_timer = 0.0
+	
+func create_fog_of_war_sprite():
+	fog_mask_image = Image.create(playable_area.x / mask_factor, playable_area.y / mask_factor, false, Image.FORMAT_RGBA8)
+	fog_mask_image.fill(Color(0, 0, 0, 1))
+	mask_texture = ImageTexture.create_from_image(fog_mask_image)
+
+	fog_brush_image = preload("res://textures/vision_circle_large_clean.png").get_image()	
+	fog_brush_image.resize(fog_vision / mask_factor, fog_vision / mask_factor / 2, Image.INTERPOLATE_NEAREST)
+	
+func reveal_fog_of_war_sprite(player):
+
+	# Create our full black mask image
+	
+	fog_mask_image.fill(Color(0, 0, 0, 1))
+	
+	# Loop though all of our units and stamp a circle out based on their position
+	for unit in get_tree().get_nodes_in_group("entities_unit"):
+		if unit.player == player:
+			var world_pos = unit.get_center_position(fog_vision / 2, fog_vision / 4)
+			var fog_pos = ((playable_area / 2) + world_pos) / mask_factor
+			fog_mask_image.blit_rect_mask(fog_brush_image, fog_brush_image, Rect2i(Vector2i.ZERO, fog_brush_image.get_size()), fog_pos.floor())
+			
+	# Pass this mask image to the shader
+	mask_texture = ImageTexture.create_from_image(fog_mask_image)
+	mask_texture.update(fog_mask_image)
+	var shader_material = $FogLayerSprite.material as ShaderMaterial
+	shader_material["shader_parameter/mask_texture"] = mask_texture	
+	
+func get_tiles_in_radius_scaled(center: Vector2i, radius: int) -> Array:
+	radius *= 2
+	var tiles := []
+	var x_scale = 2  # or experiment to find a good scale
+
+	for dx in range(-radius, radius + 1):
+		for dy in range(-radius, radius + 1):
+			var scaled_offset = Vector2(dx * x_scale, dy)
+			if scaled_offset.length() <= radius:
+				tiles.append(center + Vector2i(dx, dy))
+	return tiles
+	
+	
+func hide_shroud_tiles(tiles):
+	for tile in tiles:
+		shroud_layer.set_cell(tile)
