@@ -181,10 +181,16 @@ func update_facing():
 				animation_frame = "face_"+point.animation
 				facing_midpoint = point.midpoint
 				break
-	var facing_offset = facing_midpoint - deg
-		
-	#$BodySprite.rotation_degrees -= facing_offset
-	#$ShadowSprite.rotation_degrees -= facing_offset		
+	
+	var facing_offset
+	if(deg > facing_midpoint):
+		facing_offset = deg - facing_midpoint
+	else:	
+		facing_offset = -abs(deg - facing_midpoint)
+	
+	print(facing_offset)
+	$BodySprite.rotation_degrees += facing_offset
+	$ShadowSprite.rotation_degrees += facing_offset		
 		
 	if $BodySprite.animation != animation_frame:
 		$BodySprite.animation = animation_frame
