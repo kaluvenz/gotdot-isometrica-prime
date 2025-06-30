@@ -59,7 +59,8 @@ var blocked_by = []
 var blocked_since = null
 var blocked_maneuver = {
 	"type": null,
-	"until" : 0
+	"until" : 0,
+	"point" : Vector2.ZERO
 }
 var colour_schemes = {
 	"base": Color(0, 0, 0, 1),
@@ -68,6 +69,17 @@ var colour_schemes = {
 	"blue": Color(0, 0, 0.5, 1)
 	}
 var is_dead := false
+var compass_points = [
+	{"from": 337.5, "to": 22.5, "midpoint": 0, "animation": "north", "frame": 3},
+	{"from": 22.5, "to": 67.5, "midpoint": 45, "animation": "northeast", "frame": 4},
+	{"from": 67.5, "to": 112.5, "midpoint": 90, "animation": "east", "frame": 5},
+	{"from": 112.5, "to": 157.5, "midpoint": 135, "animation": "southeast", "frame": 6},
+	{"from": 157.5, "to": 202.5, "midpoint": 180, "animation": "south", "frame": 7},
+	{"from": 202.5, "to": 247.5, "midpoint": 235, "animation": "southwest", "frame": 0},
+	{"from": 247.5, "to": 292.5, "midpoint": 270, "animation": "west", "frame": 1},
+	{"from": 292.5, "to": 337.5, "midpoint": 315, "animation": "northwest", "frame": 2},
+]
+
 
 
 # Called when the node enters the scene tree for the first time.
@@ -76,6 +88,9 @@ func _ready() -> void:
 	_root = get_tree().get_nodes_in_group("nodes_root")[0]
 	_engine = get_tree().get_nodes_in_group("nodes_engine")[0]
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
+	
+	compass_points = _engine.compass_points
+	compass_points.sort_custom(func(a,b): return a.to < b.to)
 	
 	initiate_soundsystem()
 	initiate_stats()
@@ -151,38 +166,21 @@ func update_facing():
 	var inverted_deg = 360 - degrees
 	var deg = fposmod(degrees + 90, 360)	
 	var facing_midpoint
-
 	var animation_frame
 	$BodySprite.rotation_degrees = inverted_deg
 	$ShadowSprite.rotation_degrees = inverted_deg
-	if deg >= 337.5 or deg < 22.5:
-		animation_frame = "face_north"
-		if deg >= 0:
-			facing_midpoint = 0
-		else:	
-			facing_midpoint = 360
-	elif deg >= 22.5 and deg < 67.5:
-		animation_frame = "face_northeast"
-		facing_midpoint = 45
-	elif deg >= 67.5 and deg < 112.5:
-		animation_frame = "face_east"
-		facing_midpoint = 90
-	elif deg >= 112.5 and deg < 157.5:
-		animation_frame = "face_southeast"
-		facing_midpoint = 135
-	elif deg >= 157.5 and deg < 202.5:
-		animation_frame = "face_south"
-		facing_midpoint = 180
-	elif deg >= 202.5 and deg < 247.5:
-		animation_frame = "face_southwest"
-		facing_midpoint = 235
-	elif deg >= 247.5 and deg < 292.5:
-		animation_frame =  "face_west"
-		facing_midpoint = 270
-	elif deg >= 292.5 and deg < 337.5:
-		facing_midpoint = 315
-		animation_frame = "face_northwest"
-		
+	
+	for point in compass_points:
+		if point.from > point.to:
+			if deg >= point.from or deg < point.to:
+				animation_frame = "face_"+point.animation
+				facing_midpoint = point.midpoint
+				break
+		else:
+			if deg >= point.from and deg < point.to:
+				animation_frame = "face_"+point.animation
+				facing_midpoint = point.midpoint
+				break
 	var facing_offset = facing_midpoint - deg
 		
 	#$BodySprite.rotation_degrees -= facing_offset
@@ -193,6 +191,11 @@ func update_facing():
 		
 	if $ShadowSprite.animation != animation_frame:
 		$ShadowSprite.animation = animation_frame
+					
+func clear_moves():
+	is_moving = false
+	movement_navigation_points.clear()
+	movement_destinations.clear()
 				
 func move_to_point(point, mode):
 	if mode == MOVE_MODE_APPEND:
@@ -214,25 +217,29 @@ func fix_blocked(delta: float):
 			$NavAgent.target_position = global_position
 			is_moving = false
 			pass			
-		elif blocked_since < Time.get_ticks_msec() - 4000:
+		elif blocked_since < Time.get_ticks_msec() - 3000:
+			var left_offset = Vector2.RIGHT.rotated(rotation + PI / 2) * 50
+			var left_point = global_position + left_offset
 			blocked_maneuver.type = "unblock_method_2"
-			blocked_maneuver.until = Time.get_ticks_msec() + 1000
+			blocked_maneuver.point = left_point
+			blocked_maneuver.until = Time.get_ticks_msec() + 2000
 			print("Blocked for 4s - attempting unblock method 2")
 			pass
 		elif blocked_since < Time.get_ticks_msec() - 1000:		
 			blocked_maneuver.type = "unblock_method_1"
-			blocked_maneuver.until = Time.get_ticks_msec() + 3000
+			blocked_maneuver.until = Time.get_ticks_msec() + 2000
 			print("Blocked for 1s - attempting unblock method 1")
 			pass
 		else:		
-			#unblock_method_1(delta)			
 			pass			
 	else:
 		if blocked_maneuver.until < Time.get_ticks_msec():
 			blocked_maneuver.type = null
 		else:
 			if blocked_maneuver.type == "unblock_method_1":
-				unblock_method_1(delta)	
+				unblock_method_1(delta)
+			elif blocked_maneuver.type == "unblock_method_2":
+				unblock_method_2(delta)					
 				
 func move_unit(delta: float) -> void:
 	if blocked_by.size() > 0:
@@ -271,22 +278,15 @@ func sync_turret(delta):
 	var actual_turret_facing = fposmod(turret_facing + 90, 360)
 	var animation_frame
 	
-	if actual_turret_facing >= 337.5 or actual_turret_facing < 22.5:
-		animation_frame = 3
-	elif actual_turret_facing >= 22.5 and actual_turret_facing < 67.5:
-		animation_frame = 4
-	elif actual_turret_facing >= 67.5 and actual_turret_facing < 112.5:
-		animation_frame = 5
-	elif actual_turret_facing >= 112.5 and actual_turret_facing < 157.5:
-		animation_frame = 6
-	elif actual_turret_facing >= 157.5 and actual_turret_facing < 202.5:
-		animation_frame = 7
-	elif actual_turret_facing >= 202.5 and actual_turret_facing < 247.5:
-		animation_frame = 0
-	elif actual_turret_facing >= 247.5 and actual_turret_facing < 292.5:
-		animation_frame =  1
-	elif actual_turret_facing >= 292.5 and actual_turret_facing < 337.5:
-		animation_frame = 2
+	for point in compass_points:
+		if point.from > point.to:
+			if actual_turret_facing >= point.from or actual_turret_facing < point.to:
+				animation_frame = point.frame
+				break
+		else:
+			if actual_turret_facing >= point.from and actual_turret_facing < point.to:
+				animation_frame = point.frame
+				break
 	
 	$BodySprite.frame = animation_frame
 	$ShadowSprite.frame = animation_frame
@@ -361,6 +361,14 @@ func attempt_attack(delta):
 					weapons_out_of_arc.push_back(weapon)			
 		else:
 			weapons_out_of_range.push_back(weapon)
+			
+	if weapons_out_of_range.size() > 0:
+		weapons_out_of_range.sort_custom(func (w): return w.range < w.range)
+		var weapon = weapons_out_of_range[0]
+		var engagement_direction = (target_current.global_position - global_position).normalized()
+		var engagement_position = target_current.global_position - engagement_direction * weapon.range
+		movement_destinations.push_back(engagement_position)
+		
 	
 func conduct_fireplan(weapon, target):
 	if Time.get_ticks_msec() / 1000.0 - last_attack_time[weapon.name] >= weapon.reload:
@@ -496,7 +504,15 @@ func unblock_method_1(delta: float) -> void:
 	
 	for other_unit in blocked_by:
 		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player:
-			other_unit.apply_external_push(push_vector)		
+			other_unit.apply_external_push(push_vector)	
+			
+func unblock_method_2(delta: float) -> void:
+	var max_step = stats.movement_turn_rate * delta
+	var to_target = (blocked_maneuver.point - global_position).normalized()
+	var target_angle = to_target.angle()
+	var angle_diff = wrapf(target_angle - rotation, -PI, PI)
+	rotation += clamp(angle_diff, -max_step, max_step)
+	update_facing()
 
 func take_damage(damage, unit_responsible):
 	health -= damage	

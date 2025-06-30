@@ -7,6 +7,24 @@ const PLAYER = 1
 var is_dragging := false
 var drag_start = null
 var drag_end = null
+var compass_points = [
+	{"from": 191.25, "to": 213.75, "midpoint": 202.5, "animation": "southwest", "frame": 0},
+	{"from": 213.75, "to": 236.25, "midpoint": 225, "animation": "west-southwest", "frame": 1},
+	{"from": 236.25, "to": 258.75, "midpoint": 247.5, "animation": "west", "frame": 2},
+	{"from": 258.75, "to": 281.25, "midpoint": 270, "animation": "west-northwest", "frame": 3},
+	{"from": 281.25, "to": 303.75, "midpoint": 292.5, "animation": "northwest", "frame": 4},
+	{"from": 303.75, "to": 326.25, "midpoint": 315, "animation": "north-northwest", "frame": 5},
+	{"from": 326.25, "to": 348.75, "midpoint": 337.5, "animation": "north", "frame": 6},
+	{"from": 348.75, "to": 11.25,   "midpoint": 0,    "animation": "north-northeast", "frame": 7},
+	{"from": 11.25,  "to": 33.75,  "midpoint": 22.5,  "animation": "northeast", "frame": 8},
+	{"from": 33.75,  "to": 56.25,  "midpoint": 45,    "animation": "east-northeast", "frame": 9},
+	{"from": 56.25,  "to": 78.75,  "midpoint": 67.5,  "animation": "east", "frame": 10},
+	{"from": 78.75,  "to": 101.25, "midpoint": 90,    "animation": "east-southeast", "frame": 11},
+	{"from": 101.25, "to": 123.75, "midpoint": 112.5, "animation": "southeast", "frame": 12},
+	{"from": 123.75, "to": 146.25, "midpoint": 135,   "animation": "south-southeast", "frame": 13},
+	{"from": 146.25, "to": 168.75, "midpoint": 157.5, "animation": "south", "frame": 14},
+	{"from": 168.75, "to": 191.25, "midpoint": 180,   "animation": "south-southwest", "frame": 15},
+]
 
 
 # Called when the node enters the scene tree for the first time.
@@ -15,12 +33,13 @@ func _ready() -> void:
 	game_map = load("res://map.tscn").instantiate()
 	add_child(game_map)
 
+	var pos = Vector2(-500,-500)
+	for i in range(0,11):
+		spawn_unit((i % 2)+1, pos + Vector2(i * 200, i * 200))
+
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	var pos = Vector2(-500,-500)
-	if Time.get_ticks_msec() > 500 and units.size() < 12:
-		spawn_unit((units.size() % 2)+1, pos + Vector2(units.size() * 200, units.size() * 200))
-	pass
+	pass	
 	
 func spawn_unit(player, pos: Vector2):
 	var unit_scene = load("res://unit.tscn")
@@ -80,8 +99,9 @@ func _input(event):
 						node.play_sound("selected")				
 				else:
 					for selected_unit in units.filter(func(u): return u.player == PLAYER and u.selected == true):
+						# Attack is simple, clear move orders and then set a new target.
+						selected_unit.clear_moves()
 						selected_unit.target_current = node
-						pass
 			else: # We did not click a unit
 				var selected_units = units.filter(func(u): return u.player == PLAYER and u.selected == true)
 				if selected_units.size() > 0:

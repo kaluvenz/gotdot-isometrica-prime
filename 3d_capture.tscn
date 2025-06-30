@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3 uid="uid://b1x0bo4rybcmv"]
 
 [ext_resource type="Script" uid="uid://esuw8kpre2if" path="res://3d_capture.gd" id="1_vryw1"]
-[ext_resource type="PackedScene" uid="uid://dxd48adhconvx" path="res://models/jeep.tscn" id="2_vryw1"]
+[ext_resource type="PackedScene" uid="uid://bd8unmiu3qwir" path="res://models/tank.tscn" id="2_vryw1"]
 
 [sub_resource type="Environment" id="Environment_vryw1"]
 background_mode = 1
@@ -13,15 +13,16 @@ reflected_light_source = 1
 script = ExtResource("1_vryw1")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(-0.325504, 0.55688, -0.764155, 0.214962, 0.830588, 0.513727, 0.920781, 0.00295545, -0.390068, -34.4534, 21.0239, -16.5207)
+transform = Transform3D(-0.325504, 0.55688, -0.764154, 0.214962, 0.830588, 0.513727, 0.920781, 0.0029559, -0.390068, -34.4534, 24.2764, -16.5207)
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 6, 6, 6)
+transform = Transform3D(0.707107, -0.353553, 0.612373, 0, 0.866026, 0.5, -0.707107, -0.353553, 0.612373, 6, 6, 6)
 projection = 1
 size = 8.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_vryw1")
 
-[node name="Sketchfab_Scene" parent="." instance=ExtResource("2_vryw1")]
-transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -0.990049, 0, -1.03516)
+[node name="Node3D" type="Node3D" parent="."]
+
+[node name="Sketchfab_Scene" parent="Node3D" instance=ExtResource("2_vryw1")]

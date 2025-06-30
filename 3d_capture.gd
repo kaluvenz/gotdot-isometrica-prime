@@ -1,7 +1,25 @@
 extends Node3D
-const TOTAL_DIRECTIONS := 8
-const ROTATION_STEP := 45 # degrees
-var directions = ["southwest", "west", "northwest", "north", "northeast", "east", "southeast", "south"]
+const TOTAL_DIRECTIONS := 16
+const ROTATION_STEP := 22.5 # degrees
+#var directions = ["southwest", "west", "northwest", "north", "northeast", "east", "southeast", "south"]
+var directions = [
+	"southwest",
+	"south-southwest",
+	"south",
+	"south-southeast",
+	"southeast",
+	"east-southeast",
+	"east",
+	"east-northeast",
+	"northeast",
+	"north-northeast",
+	"north",
+	"north-northwest",
+	"northwest",
+	"west-northwest",
+	"west",
+	"west-southwest"
+]
 var turret = 0
 var current_index := 0
 
@@ -12,7 +30,7 @@ func _ready():
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _capture_next():
-	$Sketchfab_Scene/Sketchfab_model/Root/M2_01.rotation_degrees.y = current_index * ROTATION_STEP
+	$Node3D/Sketchfab_Scene/Sketchfab_model/root/GLTF_SceneRootNode/Turret_low_23.rotation_degrees.y = current_index * ROTATION_STEP
 	if current_index >= TOTAL_DIRECTIONS:
 		print("Done capturing all directions.")
 		return
@@ -29,12 +47,12 @@ func _capture_next():
 		img.save_png(filename)
 		print("Saved: ", filename)
 		turret += 1
-		$Sketchfab_Scene/Sketchfab_model/Root/M2_01.rotation_degrees.y -= ROTATION_STEP
+		$Node3D/Sketchfab_Scene/Sketchfab_model/root/GLTF_SceneRootNode/Turret_low_23.rotation_degrees.y -= ROTATION_STEP
 		
 		await get_tree().process_frame
 
 	# Rotate the model (this node)
-	$Sketchfab_Scene.rotation_degrees.y -= ROTATION_STEP
+	$Node3D/Sketchfab_Scene.rotation_degrees.y -= ROTATION_STEP
 	current_index += 1
 	
 	# Call this again after a frame to capture the next rotation
