@@ -24,4 +24,14 @@ func pause():
 
 func unpause():
 	get_tree().paused = false
-	#menu_instance.queue_free()			
+	#menu_instance.queue_free()
+	
+func load_json(jsonPath):
+	var file = FileAccess.open(jsonPath, FileAccess.READ)
+	if file:
+		var text = file.get_as_text()
+		var data = JSON.parse_string(text)
+		if typeof(data) == TYPE_DICTIONARY:
+			return data
+		else:
+			return null	

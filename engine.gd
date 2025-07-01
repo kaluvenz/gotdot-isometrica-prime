@@ -1,6 +1,7 @@
 class_name GameEngine
 extends Node2D
 var game_map
+var _root
 var units = []
 const PLAYER = 1
 # Drag Selecting
@@ -31,22 +32,27 @@ var y_scale = 1.5
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	add_to_group("nodes_engine")
+	_root = get_tree().get_nodes_in_group("nodes_root")[0]
+	
 	game_map = load("res://map.tscn").instantiate()
 	add_child(game_map)
 
-	var pos = Vector2(0,0)
-	for i in range(0,2):
+	var pos = Vector2(-600,-600)
+	for i in range(0,12):
 		spawn_unit((i % 2)+1, pos + Vector2(i * 200, i * 200))
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	pass	
 	
-func spawn_unit(player, pos: Vector2):
+func spawn_unit(player, pos: Vector2, shortname = null):
+	if shortname == null:
+		shortname = ['tank_medium', 'jeep'].pick_random()
 	var unit_scene = load("res://unit.tscn")
 	var unit_instance = unit_scene.instantiate()
 	unit_instance.player = player
 	unit_instance.global_position = pos
+	unit_instance.stats = _root.load_json("res://units/"+shortname+"/"+shortname+".json")
 	game_map.add_child(unit_instance)
 
 	units.push_front(unit_instance)

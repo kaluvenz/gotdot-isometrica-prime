@@ -11,12 +11,13 @@ var player = 1
 var stats := {
 	"name": "Medium Tank",
 	"shortname": "tank_medium",
-	"spriteframe": "res://units/tank_medium/tank_medium.tres",
+	"spriteframe": null,
+	"spriteframe_animated": "res://units/tank_medium/tank_medium.tres",
 	"types": ["combat", "mobile"], # combat, builder, mobile, immobile, production, structure
 	"size": 200,
-	"movement_speed": 100,
+	"movement_speed": 140,
 	"movement_turn_rate": 5,
-	"health": 300,
+	"health": 600,
 	"weapons": [
 		{"name": "cannon", "arc": 360, "volly": 1, "reload": 2, "damage": 100, "range": 500, "speed":500, "type": "turret", "effect": "cannon", "sound":"res://sounds/weapons/cannon1.mp3"},
 		{"name": "coax", "arc": 120, "volly": 9, "reload": 4, "damage": 20, "range": 400, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-light.mp3"}
@@ -124,14 +125,18 @@ func _physics_process(delta: float) -> void:
 
 func set_size(requested_size: int):
 	var texture_size
-	if stats.types.has("structure"):
+	if stats.spriteframe_animated == null:
 		texture_size = $StructureSprite.texture.get_size()
+		$StructureSprite.texture = load(stats.spriteframe)
 		$StructureSprite.show()
+		$StructureShadowSprite.texture = load(stats.spriteframe)
 		$StructureShadowSprite.show()
 		$BodySprite.hide()
 		$ShadowSprite.hide()
 	else:
 		texture_size = $BodySprite.sprite_frames.get_frame_texture("face_south", 0).get_size()
+		$BodySprite.sprite_frames = load(stats.spriteframe_animated)
+		$ShadowSprite.sprite_frames = load(stats.spriteframe_animated)
 		$StructureSprite.hide()
 		$StructureShadowSprite.hide()
 		$BodySprite.show()
@@ -384,7 +389,7 @@ func attempt_attack(delta):
 		offset.y *= _engine.y_scale 
 		var engagement_direction = offset.normalized()
 		engagement_direction.y /= _engine.y_scale
-		var engagement_position = target_current.global_position - engagement_direction * (weapon.range - $NavAgent.target_desired_distance)
+		var engagement_position = target_current.global_position - engagement_direction * (weapon.range - ($NavAgent.target_desired_distance*2))
 		movement_destinations.push_back(engagement_position)
 		
 	
