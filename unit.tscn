@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://cu2dkp0s1nfs2" path="res://projectile.tscn" id="2_baxm0"]
 [ext_resource type="Texture2D" uid="uid://b7ralt7gk3lf8" path="res://effects/selected.png" id="3_5wnup"]
 [ext_resource type="Texture2D" uid="uid://b5366gklpwyt7" path="res://effects/puff.png" id="3_davkp"]
-[ext_resource type="Texture2D" uid="uid://dnw4waelj8fy6" path="res://units/command_hq/sprite.png" id="3_of1k5"]
+[ext_resource type="Texture2D" uid="uid://dnw4waelj8fy6" path="res://units/command/sprite.png" id="3_of1k5"]
 [ext_resource type="SpriteFrames" uid="uid://jgiy82eggfjm" path="res://units/tank_medium/tank_medium_hq.tres" id="4_74e6i"]
 [ext_resource type="SpriteFrames" uid="uid://cyf20jm5kxfh" path="res://units/jeep/jeep_hq.tres" id="4_yjdlg"]
 [ext_resource type="Texture2D" uid="uid://cbfws73gx0ffa" path="res://icons/repair.png" id="5_1sk4h"]
@@ -17,8 +17,10 @@ point_count = 4
 colors = PackedColorArray(0.760784, 0.698039, 0.501961, 1, 1, 1, 1, 0)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_3dcl6"]
+resource_local_to_scene = true
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_baxm0"]
+resource_local_to_scene = true
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5wnup"]
 bg_color = Color(0, 0, 0, 1)
@@ -44,7 +46,7 @@ texture = ExtResource("3_of1k5")
 [node name="StructureShadowSprite" type="Sprite2D" parent="."]
 visible = false
 modulate = Color(0, 0, 0, 0.470588)
-position = Vector2(5, 10)
+position = Vector2(5, 3)
 texture = ExtResource("3_of1k5")
 
 [node name="BodySprite" type="AnimatedSprite2D" parent="."]
@@ -148,7 +150,6 @@ path_desired_distance = 50.0
 target_desired_distance = 50.0
 simplify_path = true
 simplify_epsilon = 0.1
-debug_enabled = true
 debug_path_custom_line_width = 1.0
 
 [connection signal="area_entered" from="BumpCollision" to="." method="_on_bump_collision_area_entered"]

@@ -68,7 +68,9 @@ func move_camera(delta):
 
 	input_vector = input_vector.normalized()
 	position += input_vector * pan_speed * delta
+	
 	var screen_size = get_viewport().get_visible_rect().size / zoom
+	
 	position.x = clamp(position.x,
 		-nodes_map.playable_area.x / 2 + screen_size.x / 2,
 		 nodes_map.playable_area.x / 2 - screen_size.x / 2)

@@ -65,7 +65,7 @@ var blocked_maneuver = {
 }
 var colour_schemes = {
 	"base": Color(0, 0, 0, 1),
-	"red": Color(2, 0, 0, 1),
+	"red": Color(0.5, 0, 0, 1),
 	"green": Color(0, 0.5, 0, 1),
 	"blue": Color(0, 0, 0.5, 1)
 	}
@@ -92,9 +92,11 @@ func _ready() -> void:
 	
 	compass_points = _engine.compass_points
 	compass_points.sort_custom(func(a,b): return a.to < b.to)
-	
+
+	initiate_body()
 	initiate_soundsystem()
 	initiate_stats()
+	
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -123,33 +125,32 @@ func _physics_process(delta: float) -> void:
 		if stats.weapons.size() > 0:
 			attempt_attack(delta)
 
-func set_size(requested_size: int):
+func initiate_body():
 	var texture_size
 	if stats.spriteframe_animated == null:
 		texture_size = $StructureSprite.texture.get_size()
-		$StructureSprite.texture = load(stats.spriteframe)
+		$StructureSprite.texture = stats.spriteframe.duplicate()
 		$StructureSprite.show()
-		$StructureShadowSprite.texture = load(stats.spriteframe)
+		$StructureShadowSprite.texture = stats.spriteframe.duplicate()
 		$StructureShadowSprite.show()
 		$BodySprite.hide()
 		$ShadowSprite.hide()
 	else:
 		texture_size = $BodySprite.sprite_frames.get_frame_texture("face_south", 0).get_size()
-		$BodySprite.sprite_frames = load(stats.spriteframe_animated)
-		$ShadowSprite.sprite_frames = load(stats.spriteframe_animated)
+		$BodySprite.sprite_frames = stats.spriteframe_animated.duplicate()
+		$ShadowSprite.sprite_frames = stats.spriteframe_animated.duplicate()
 		$StructureSprite.hide()
 		$StructureShadowSprite.hide()
 		$BodySprite.show()
 		$ShadowSprite.show()
 		
 	var dimension_scale = texture_size.x / texture_size.y
-	var required_scale = Vector2(requested_size, requested_size / dimension_scale)
+	var requested_size = Vector2(stats.size, stats.size / dimension_scale)
+	$StructureSprite.scale = requested_size / texture_size
+	$StructureShadowSprite.scale = requested_size / texture_size
 	
-	$StructureSprite.scale = required_scale / texture_size
-	$StructureShadowSprite.scale = required_scale / texture_size
-	
-	$BodySprite.scale = required_scale / texture_size
-	$ShadowSprite.scale = required_scale / texture_size	
+	$BodySprite.scale = requested_size / texture_size
+	$ShadowSprite.scale = requested_size / texture_size
 	
 	if player == 2:
 		$StructureSprite.modulate = colour_schemes.red
@@ -160,11 +161,57 @@ func set_size(requested_size: int):
 	elif player == 4:
 		$StructureSprite.modulate = colour_schemes.blue
 		$BodySprite.modulate = colour_schemes.blue 		
+
+	# Buildings work different than units
+	if stats.types.has("structure"):
+		$BodyCollision/CollisionShape2D.shape = load("res://effects/isometric_shape_2d.tres")
+		$BodyCollision/CollisionShape2D.scale = Vector2(requested_size.x / 128, requested_size.y / 128)
+		$BodyCollision.position.y = abs(requested_size.y / 4)
+		$BumpCollision.queue_free()
+		
+		# Find the tiles under the collision poly and set them to a different tile
+		# (that is not passable) and looks like some sort of concrete
+		var points = []
+		var tilemap = _map.get_node("Terrain")
+		for point in $BodyCollision/CollisionShape2D.shape.points:
+			point *= $BodyCollision/CollisionShape2D.scale * 1.5
+			point -= Vector2(1,1) * $BodyCollision/CollisionShape2D.scale * 1.5
+			points.push_back(point)
+		points = subdivide_kite(points, 16)
+		
+		for tile in points:
+			var modded_tile = tile + $BodyCollision.global_position
+			tilemap.set_cell(tilemap.local_to_map(modded_tile), 0, Vector2(3,3))
+	else:	
+		var sprite_border_factor = 1.8 # Our sprites have quite a bit transparent border, so we need to shave some of it off
+		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
+		$BumpCollision/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
+		$BumpCollision/CollisionShape2D.shape.size.x = 2
+		$BumpCollision/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x / 2 + 2
 	
-	$BodyCollision/CollisionShape2D.shape.size = required_scale / dimension_scale
-	$BumpCollision/CollisionShape2D.shape.size = required_scale / dimension_scale
-	$BumpCollision/CollisionShape2D.shape.size.x = 2
-	$BumpCollision/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x / 2 + 2
+func subdivide_kite(corners: Array, divisions: int):
+	# corners ordered: top, right, bottom, left
+	var top = corners[0]
+	var right = corners[1]
+	var bottom = corners[2]
+	var left = corners[3]
+
+	var points := []
+
+	for y in range(divisions + 1):  # 0 to 4 if divisions = 4
+		var t = y / float(divisions)
+
+		# Interpolate between top-left and bottom-left (left edge)
+		var start = top.lerp(left, t)
+		# Interpolate between top-right and bottom-right (right edge)
+		var end = right.lerp(bottom, t)
+
+		for x in range(divisions + 1):
+			var s = x / float(divisions)
+			var point = start.lerp(end, s)
+			points.append(point)
+
+	return points	
 	
 func update_facing():	
 	var degrees = fposmod(rad_to_deg(rotation), 360)
@@ -389,7 +436,7 @@ func attempt_attack(delta):
 		offset.y *= _engine.y_scale 
 		var engagement_direction = offset.normalized()
 		engagement_direction.y /= _engine.y_scale
-		var engagement_position = target_current.global_position - engagement_direction * (weapon.range - ($NavAgent.target_desired_distance*2))
+		var engagement_position = target_current.global_position - engagement_direction * (weapon.range - ($NavAgent.target_desired_distance * _engine.y_scale))
 		movement_destinations.push_back(engagement_position)
 		
 	
@@ -451,23 +498,23 @@ func initiate_soundsystem():
 		var weapon_audio = AudioStreamPlayer2D.new()
 		weapon_audio.name = "SoundWeapon_"+weapon.name
 		weapon_audio.volume_db = -10
-		weapon_audio.stream = load(weapon.sound)
+		weapon_audio.stream = weapon.sound
 		add_child(weapon_audio)
 		
 	for soundres in stats.sounds_selected:
-		sound_effects["selected"].push_back(load(soundres))
+		sound_effects["selected"].push_back(soundres)
 		
 	for soundres in stats.sounds_affirmative:
-		sound_effects["affirmative"].push_back(load(soundres))
+		sound_effects["affirmative"].push_back(soundres)
 		
 	for soundres in stats.sounds_arrived:
-		sound_effects["arrived"].push_back(load(soundres))
+		sound_effects["arrived"].push_back(soundres)
 
 	for soundres in stats.sounds_move:
-		sound_effects["move"].push_back(load(soundres))
+		sound_effects["move"].push_back(soundres)
 
 	for soundres in stats.sounds_died:
-		sound_effects["died"].push_back(load(soundres))
+		sound_effects["died"].push_back(soundres)
 		
 func play_sound(type):
 	if sound_effects.has(type) and sound_effects[type].size() > 0:
@@ -532,7 +579,7 @@ func unblock_method_1(delta: float) -> void:
 	push_vector *= delta
 	
 	for other_unit in blocked_by:
-		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player:
+		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and not other_unit.stats.types.has("immobile"):
 			other_unit.apply_external_push(push_vector)	
 			
 func unblock_method_2(delta: float) -> void:
@@ -571,7 +618,7 @@ func death():
 	$ShadowSprite.hide()
 	play_sound("died")
 	# Create a tween
-	var tween = get_tree().create_tween()
+	var tween = create_tween()
 	tween.tween_property($StructureSprite, "modulate:a", 0.0, 1.0)
 	tween.tween_property($BodySprite, "modulate:a", 0.0, 1.0)
 	await tween.finished
