@@ -11,8 +11,8 @@ func _ready() -> void:
 	_root = get_tree().get_nodes_in_group("nodes_root")[0]
 	_engine = get_tree().get_nodes_in_group("nodes_engine")[0]
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
-
-
+	
+	$GameUI/SidebarUI/HBoxContainer/VBoxContainer/Control/MinimapRect.texture = _engine.get_node("MapSubViewport").get_texture()
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	update_cursor()

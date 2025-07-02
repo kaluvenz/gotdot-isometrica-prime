@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3 uid="uid://bwpb6j4an1c72"]
+
+[ext_resource type="Script" uid="uid://c2oqq8h1dmneb" path="res://effects/radar_blip.gd" id="1_wk5p2"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_yju14"]
+resource_local_to_scene = true
+load_path = "res://.godot/imported/vision_circle.png-f88b6efe92728fa1fb36e32d7a151215.ctex"
+
+[node name="Node2D" type="Node2D"]
+scale = Vector2(2, 2)
+script = ExtResource("1_wk5p2")
+
+[node name="RadarIcon" type="Sprite2D" parent="."]
+visibility_layer = 512
+texture = SubResource("CompressedTexture2D_yju14")

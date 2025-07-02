@@ -37,7 +37,18 @@ func _ready() -> void:
 	
 	game_map = load("res://map.tscn").instantiate()
 	add_child(game_map)
-
+	
+	$MapSubViewport/Minimap.add_child(game_map.get_node("Terrain").duplicate())
+	$MapSubViewport/Minimap/Terrain.modulate = Color(0.5,0.5,0.5,1)
+	$MapSubViewport/MapCamera.make_current()
+	$MapSubViewport/MapCamera.global_position = Vector2(0, 0)	
+	$MapSubViewport/MapCamera.zoom = Vector2(0.05, 0.05)
+	var tile_size = game_map.get_node("Terrain").tile_set.tile_size
+	var used_rect = game_map.get_node("Terrain").get_used_rect()
+	var map_size = Vector2(used_rect.size.x * tile_size.x,  used_rect.size.y * tile_size.y)
+	$MapSubViewport.size.x = 512
+	$MapSubViewport.size.y = 256
+	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	

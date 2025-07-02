@@ -90,6 +90,13 @@ func _ready() -> void:
 	_engine = get_tree().get_nodes_in_group("nodes_engine")[0]
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
 	
+	# All 32 bits set (default cull mask)
+	var mask = 0xFFFFFFFF
+	# Clear bit 10 (i.e., hide canvas layer 10)
+	mask &= ~(1 << 9)
+	# Apply the mask to the default viewport
+	get_viewport().canvas_cull_mask = mask
+	
 	compass_points = _engine.compass_points
 	compass_points.sort_custom(func(a,b): return a.to < b.to)
 
@@ -152,13 +159,22 @@ func initiate_body():
 	$BodySprite.scale = requested_size / texture_size
 	$ShadowSprite.scale = requested_size / texture_size
 	
-	if player == 2:
+	var radar_blip_instance = load("res://effects/radar_blip.tscn").instantiate()
+	radar_blip_instance.parent_node = self
+	_engine.get_node("MapSubViewport/Minimap").add_child(radar_blip_instance)
+	
+	if player == 1:
+		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.green
+	elif player == 2:
+		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.red
 		$StructureSprite.modulate = colour_schemes.red
 		$BodySprite.modulate = colour_schemes.red 
 	elif player == 3:
+		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.red
 		$StructureSprite.modulate = colour_schemes.green
 		$BodySprite.modulate = colour_schemes.green 		
 	elif player == 4:
+		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.red
 		$StructureSprite.modulate = colour_schemes.blue
 		$BodySprite.modulate = colour_schemes.blue 		
 
