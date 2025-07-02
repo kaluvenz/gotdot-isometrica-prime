@@ -4,6 +4,7 @@ var _engine
 var _map
 var current_cursor
 var valid_cursors = ["move", "attack", "select"]
+var display_build_options_for = null
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -16,6 +17,35 @@ func _ready() -> void:
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	update_cursor()
+	update_build_options(false)
+	
+func update_build_options(force_refresh: bool = false):
+	var selected_builders = _engine.units.filter(func(u): return u.player == _engine.PLAYER and u.selected == true and u.is_builder() == true)
+	if selected_builders.size() > 0:
+		construct_build_options(selected_builders[0], force_refresh)
+	else:
+		construct_build_options(null, force_refresh)
+	
+func construct_build_options(builder, force_refresh: bool = false):
+	if builder == null:
+		$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer.hide()
+	else:	
+		if display_build_options_for != builder or force_refresh == true:
+			for old_button in get_tree().get_nodes_in_group("production_menu_buttons"):
+				old_button.queue_free()
+			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer.show()
+			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/RichTextLabel.text = builder.stats.name
+			for production_option in builder.stats.production_options:
+				var button = load("res://menu_button.tscn").instantiate()				
+				$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/GridContainer.add_child(button)
+				button.init(builder, production_option)
+				button.custom_minimum_size.y = $GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/GridContainer.size.x / $GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/GridContainer.columns
+				button.pressed.connect(_on_production_button_pressed.bind(button))
+				
+			display_build_options_for = builder
+		else:	
+			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer.show()
+		
 	
 func update_cursor():
 	var camera := get_viewport().get_camera_2d()
@@ -77,3 +107,13 @@ func _input(event):
 				deselect_unit.selected = false		
 			
 		get_viewport().set_input_as_handled()
+		
+func _on_production_button_pressed(button):
+	button.queue_add(1)
+	button.progress = 0
+	var tween = create_tween()
+	tween.tween_property(button, "progress", 100, _engine.unit_catelogue[button.production_choice].production_time)
+	tween.tween_callback(Callable(button, "_reset_progress"))
+
+	
+	print(button.production_unit.stats.name, " wants to build a ", button.production_choice)

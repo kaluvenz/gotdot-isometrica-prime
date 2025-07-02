@@ -3,6 +3,7 @@ extends Node2D
 var _root
 var _engine
 var _map
+var _interface_game
 @export var projectile_scene: PackedScene
 var ref = "0x00000"
 var movement_destinations = []
@@ -13,6 +14,7 @@ var stats := {
 	"shortname": "tank_medium",
 	"spriteframe": null,
 	"spriteframe_animated": "res://units/tank_medium/tank_medium.tres",
+	"icon": "res://units/tank_medium/icon.png",
 	"types": ["combat", "mobile"], # combat, builder, mobile, immobile, production, structure
 	"size": 200,
 	"movement_speed": 140,
@@ -27,12 +29,13 @@ var stats := {
 	"sounds_move": ["res://sounds/other/tracks.mp3"],
 	"sounds_arrived": [],
 	"sounds_died": ["res://sounds/other/explode.wav"],
-	"production_cost": [],
-	"production_time": [],
+	"production_cost": 800,
+	"production_time": 10,
 }
 var turret_rotation_speed = 3
 var health := 100.0
 var progress := 0.0
+var production_queue = []
 var is_moving := false
 var velocity := Vector2.ZERO
 var selected := false
@@ -89,6 +92,7 @@ func _ready() -> void:
 	_root = get_tree().get_nodes_in_group("nodes_root")[0]
 	_engine = get_tree().get_nodes_in_group("nodes_engine")[0]
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
+	_interface_game = get_tree().get_nodes_in_group("nodes_interface_game")[0]
 	
 	# All 32 bits set (default cull mask)
 	var mask = 0xFFFFFFFF
@@ -641,6 +645,8 @@ func death():
 	var explosion = preload("res://explosion.tscn").instantiate()
 	add_child(explosion)		
 	$HudNode.hide()
+	$StructureSprite.material = null
+	$BodySprite.material = null
 	$StructureSprite.modulate = Color(0.2, 0.2, 0.2, 1)
 	$BodySprite.modulate = Color(0.2, 0.2, 0.2, 1)
 	$BodySprite.scale.y = $BodySprite.scale.y / 1.1
@@ -661,3 +667,9 @@ func get_center_position(offset_x = 0, offset_y = 0):
 	pos_x -= offset_x
 	pos_y -= offset_y
 	return Vector2(pos_x, pos_y)	
+
+func is_builder():
+	if stats.types.has("builder") or stats.types.has("production"):
+		if stats.has("production_options") and stats.production_options is Array and stats.production_options.size() > 0:
+			return true
+	return false

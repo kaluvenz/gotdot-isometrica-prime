@@ -3,6 +3,7 @@
 	"shortname": "tank_advanced",
 	"spriteframe": null,
 	"spriteframe_animated": "res://units/tank_advanced/tank_advanced.tres",
+	"icon": "res://units/tank_advanced/icon.png",
 	"types": ["combat", "mobile"],
 	"size": 200,
 	"movement_speed": 140,
@@ -17,6 +18,6 @@
 	"sounds_move": ["res://sounds/other/tracks.wav"],
 	"sounds_arrived": [],
 	"sounds_died": ["res://sounds/other/explode.wav"],
-	"production_cost": [],
-	"production_time": [],
+	"production_cost": 1000,
+	"production_time": 10,
 }

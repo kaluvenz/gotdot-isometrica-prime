@@ -110,6 +110,11 @@ text = "Construction Options"
 fit_content = true
 horizontal_alignment = 1
 
+[node name="GridContainer" type="GridContainer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+columns = 3
+
 [node name="MarginContainerRight" type="MarginContainer" parent="GameUI/SidebarUI/HBoxContainer"]
 custom_minimum_size = Vector2(3, 0)
 layout_mode = 2

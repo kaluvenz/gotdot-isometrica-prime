@@ -3,6 +3,7 @@
 	"shortname": "tank_medium",
 	"spriteframe": null,
 	"spriteframe_animated": "res://units/tank_medium/tank_medium_hq.tres",
+	"icon": "res://units/tank_medium/icon.png",
 	"types": ["combat", "mobile"],
 	"size": 200,
 	"movement_speed": 140,
@@ -17,6 +18,6 @@
 	"sounds_move": ["res://sounds/other/tracks.wav"],
 	"sounds_arrived": [],
 	"sounds_died": ["res://sounds/other/explode.wav"],
-	"production_cost": [],
-	"production_time": [],
+	"production_cost": 800,
+	"production_time": 8,
 }

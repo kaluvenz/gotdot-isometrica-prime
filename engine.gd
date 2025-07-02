@@ -52,6 +52,8 @@ func _ready() -> void:
 	$MapSubViewport.size.x = 512
 	$MapSubViewport.size.y = 256
 	
+	preload_units()
+	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	
@@ -255,26 +257,32 @@ func build_formation_grid(center: Vector2, units: Array, spacing_margin: float =
 	
 	return positions
 
+func preload_units():
+	var unit_directories = DirAccess.open("res://units/").get_directories()
+	for dir in unit_directories:
+		get_unit_stats(dir)
+
 func get_unit_stats(shortname):
 	# This is quite complicated, but essentially instead of storing the res reference for textures, scenes and sounds
 	# we are loading them and storing that reference into the unit_catelogue dictionary so we only have to load() each resource once,
 	# and then we can use it multiple times.
 	if not unit_catelogue.has(shortname):
 		var json_stats = _root.load_json("res://units/"+shortname+"/"+shortname+".json")
-		for stat in json_stats:
-			if typeof(json_stats[stat]) == TYPE_STRING:
-				if json_stats[stat].begins_with("res://"):
-					json_stats[stat] = load(json_stats[stat])
-			elif typeof(json_stats[stat]) == TYPE_ARRAY:
-				for s in json_stats[stat]:
-					if typeof(s) == TYPE_STRING:
-						if s.begins_with("res://"):
-							json_stats[stat].set(json_stats[stat].find(s), load(s))
-					elif typeof(s) == TYPE_DICTIONARY:
-						for ss in s:
-							if typeof(json_stats[stat][json_stats[stat].find(s)][ss]) == TYPE_STRING:
-								if json_stats[stat][json_stats[stat].find(s)][ss].begins_with("res://"):
-									json_stats[stat][json_stats[stat].find(s)][ss] = load(json_stats[stat][json_stats[stat].find(s)][ss])
+		if json_stats != null:
+			for stat in json_stats:
+				if typeof(json_stats[stat]) == TYPE_STRING:
+					if json_stats[stat].begins_with("res://"):
+						json_stats[stat] = load(json_stats[stat])
+				elif typeof(json_stats[stat]) == TYPE_ARRAY:
+					for s in json_stats[stat]:
+						if typeof(s) == TYPE_STRING:
+							if s.begins_with("res://"):
+								json_stats[stat].set(json_stats[stat].find(s), load(s))
+						elif typeof(s) == TYPE_DICTIONARY:
+							for ss in s:
+								if typeof(json_stats[stat][json_stats[stat].find(s)][ss]) == TYPE_STRING:
+									if json_stats[stat][json_stats[stat].find(s)][ss].begins_with("res://"):
+										json_stats[stat][json_stats[stat].find(s)][ss] = load(json_stats[stat][json_stats[stat].find(s)][ss])
 				
 		unit_catelogue[shortname] = json_stats
 	return unit_catelogue[shortname]

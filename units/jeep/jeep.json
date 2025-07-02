@@ -3,6 +3,7 @@
 	"shortname": "jeep",
 	"spriteframe": null,
 	"spriteframe_animated": "res://units/jeep/jeep_hq.tres",
+	"icon": "res://units/jeep/icon.png",
 	"types": ["combat", "mobile"],
 	"size": 160,
 	"movement_speed": 220,
@@ -16,6 +17,6 @@
 	"sounds_move": ["res://sounds/other/revs.mp3"],
 	"sounds_arrived": [],
 	"sounds_died": ["res://sounds/other/explode.wav"],
-	"production_cost": [],
-	"production_time": [],
+	"production_cost": 400,
+	"production_time": 4,
 }
