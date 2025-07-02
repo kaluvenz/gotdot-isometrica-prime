@@ -26,7 +26,7 @@ var compass_points = [
 	{"from": 146.25, "to": 168.75, "midpoint": 157.5, "animation": "south-southeast", "frame": 5},
 	{"from": 168.75, "to": 191.25, "midpoint": 180,   "animation": "south", "frame": 6},
 ]
-var y_scale = 1.5
+var y_scale = 1
 var unit_catelogue = {}
 
 
@@ -39,7 +39,10 @@ func _ready() -> void:
 	add_child(game_map)
 	
 	$MapSubViewport/Minimap.add_child(game_map.get_node("Terrain").duplicate())
-	$MapSubViewport/Minimap/Terrain.modulate = Color(0.5,0.5,0.5,1)
+	var shroud_layer_copy = game_map.shroud_layer.duplicate()
+	shroud_layer_copy.name = "TerrainShroud"
+	$MapSubViewport/Minimap.add_child(shroud_layer_copy)
+	$MapSubViewport/Minimap/Terrain.modulate = Color(1,1,1,0.9)
 	$MapSubViewport/MapCamera.make_current()
 	$MapSubViewport/MapCamera.global_position = Vector2(0, 0)	
 	$MapSubViewport/MapCamera.zoom = Vector2(0.05, 0.05)
@@ -60,7 +63,7 @@ func _process(delta: float) -> void:
 	
 func spawn_unit(player, pos: Vector2, shortname = null):
 	if shortname == null:
-		shortname = ['tank_medium', 'jeep', 'command'].pick_random()
+		shortname = ['command', 'tank_advanced'].pick_random()
 	var unit_scene = load("res://unit.tscn")
 	var unit_instance = unit_scene.instantiate()
 	unit_instance.player = player

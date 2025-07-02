@@ -8,6 +8,7 @@
 radius = 8.0
 
 [node name="Projectile" type="Area2D"]
+z_index = 5
 collision_layer = 2
 script = ExtResource("1_a85iw")
 hit_effect_scene = ExtResource("2_dgwo2")

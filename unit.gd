@@ -163,20 +163,35 @@ func initiate_body():
 	radar_blip_instance.parent_node = self
 	_engine.get_node("MapSubViewport/Minimap").add_child(radar_blip_instance)
 	
+	var shader_material = ShaderMaterial.new()
+	shader_material.shader = load("res://enemy_unit.gdshader")
+	
 	if player == 1:
 		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.green
-	elif player == 2:
+	elif player == 2:		
 		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.red
-		$StructureSprite.modulate = colour_schemes.red
-		$BodySprite.modulate = colour_schemes.red 
+		$StructureSprite.material = shader_material
+		$StructureSprite.material.set_shader_parameter("tint_color", Color(1,0,0,1))
+		$StructureSprite.material.set_shader_parameter("strength", 0.3)
+		$BodySprite.material = shader_material
+		$BodySprite.material.set_shader_parameter("tint_color", Color(1,0,0,1))
+		$BodySprite.material.set_shader_parameter("strength", 0.3)
 	elif player == 3:
 		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.red
-		$StructureSprite.modulate = colour_schemes.green
-		$BodySprite.modulate = colour_schemes.green 		
+		$StructureSprite.material = shader_material
+		$StructureSprite.material.set_shader_parameter("tint_color", Color(0,1,0,1))
+		$StructureSprite.material.set_shader_parameter("strength", 0.3)
+		$BodySprite.material = shader_material
+		$BodySprite.material.set_shader_parameter("tint_color", Color(0,1,0,1))
+		$BodySprite.material.set_shader_parameter("strength", 0.3)	
 	elif player == 4:
 		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.red
-		$StructureSprite.modulate = colour_schemes.blue
-		$BodySprite.modulate = colour_schemes.blue 		
+		$StructureSprite.material = shader_material
+		$StructureSprite.material.set_shader_parameter("tint_color", Color(0,0,1,1))
+		$StructureSprite.material.set_shader_parameter("strength", 0.3)
+		$BodySprite.material = shader_material
+		$BodySprite.material.set_shader_parameter("tint_color",  Color(0,0,1,1))
+		$BodySprite.material.set_shader_parameter("strength", 0.3)	
 
 	# Buildings work different than units
 	if stats.types.has("structure"):

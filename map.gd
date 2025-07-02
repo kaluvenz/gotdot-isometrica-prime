@@ -104,3 +104,5 @@ func get_tiles_in_radius_scaled(center: Vector2i, radius: int) -> Array:
 func hide_shroud_tiles(tiles):
 	for tile in tiles:
 		shroud_layer.set_cell(tile)
+		if is_instance_valid(_engine.get_node("MapSubViewport/Minimap/TerrainShroud")):
+			_engine.get_node("MapSubViewport/Minimap/TerrainShroud").set_cell(tile)

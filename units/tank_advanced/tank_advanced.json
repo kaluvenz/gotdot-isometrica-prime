@@ -1,0 +1,22 @@
+{
+	"name": "Advanced Tank",
+	"shortname": "tank_advanced",
+	"spriteframe": null,
+	"spriteframe_animated": "res://units/tank_advanced/tank_advanced.tres",
+	"types": ["combat", "mobile"],
+	"size": 200,
+	"movement_speed": 140,
+	"movement_turn_rate": 5,
+	"health": 600,
+	"weapons": [
+		{"name": "cannon", "arc": 360, "volly": 1, "reload": 2, "damage": 100, "range": 600, "speed":500, "type": "turret", "effect": "cannon", "sound":"res://sounds/weapons/cannon1.mp3"},
+		{"name": "coax", "arc": 360, "volly": 4, "reload": 4, "damage": 20, "range": 500, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-heavy.mp3"}
+	],
+	"sounds_selected": ["res://sounds/voice/mnyes3.mp3"],
+	"sounds_affirmative": ["res://sounds/voice/mnyes.mp3", "res://sounds/voice/mnyes2.mp3"],
+	"sounds_move": ["res://sounds/other/tracks.wav"],
+	"sounds_arrived": [],
+	"sounds_died": ["res://sounds/other/explode.wav"],
+	"production_cost": [],
+	"production_time": [],
+}
