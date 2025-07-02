@@ -36,11 +36,20 @@ func construct_build_options(builder, force_refresh: bool = false):
 			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer.show()
 			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/RichTextLabel.text = builder.stats.name
 			for production_option in builder.stats.production_options:
+				# Instantiate our button scene
 				var button = load("res://menu_button.tscn").instantiate()				
+				# Add it to the node tree to ensure the _ready fires
 				$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/GridContainer.add_child(button)
+				# Initalise our own configuration
 				button.init(builder, production_option)
 				button.custom_minimum_size.y = $GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/GridContainer.size.x / $GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/GridContainer.columns
+				# Bind the signal
 				button.pressed.connect(_on_production_button_pressed.bind(button))
+				# Check if this production unit is already producing this item
+				var produces = builder.production_queue.filter(func(q): return q.shortname == production_option)
+				if produces.size() > 0:
+					produces[0].button = button
+				button.production_queue_amount = produces.size()	
 				
 			display_build_options_for = builder
 		else:	
@@ -110,10 +119,10 @@ func _input(event):
 		
 func _on_production_button_pressed(button):
 	button.queue_add(1)
-	button.progress = 0
-	var tween = create_tween()
-	tween.tween_property(button, "progress", 100, _engine.unit_catelogue[button.production_choice].production_time)
-	tween.tween_callback(Callable(button, "_reset_progress"))
-
-	
+	button.production_unit.production_queue.push_back({
+		"shortname": button.production_choice,
+		"progress": 0,
+		"total": _engine.unit_catelogue[button.production_choice].production_time,
+		"button": button
+	})
 	print(button.production_unit.stats.name, " wants to build a ", button.production_choice)

@@ -116,6 +116,8 @@ func _process(delta: float) -> void:
 	if target_current != null and (not is_instance_valid(target_current) or target_current.is_dead == true):
 		target_current = null
 	
+	work_build_queue(delta)
+	
 	no_orders(delta)
 	
 func _physics_process(delta: float) -> void:
@@ -673,3 +675,18 @@ func is_builder():
 		if stats.has("production_options") and stats.production_options is Array and stats.production_options.size() > 0:
 			return true
 	return false
+	
+func work_build_queue(delta):
+	if production_queue.size() > 0:
+		production_queue[0].progress += delta
+		if is_instance_valid(production_queue[0].button):
+			production_queue[0].button.progress = production_queue[0].progress / production_queue[0].total * 100
+		
+		if production_queue[0].progress >= production_queue[0].total:			
+			if is_instance_valid(production_queue[0].button):
+				production_queue[0].button.queue_subtract(1)
+			work_build_complete(production_queue[0].shortname)
+			production_queue.remove_at(0)	
+			
+func work_build_complete(shortname):
+	print(self.stats.name, " built a ", shortname)

@@ -4,6 +4,7 @@ var _interface_game
 var production_unit := PackedScene
 var production_choice := ""
 var production_queue_amount = 0
+var production_queue_last = 0
 var progress = null
 
 # Called when the node enters the scene tree for the first time.
@@ -25,8 +26,12 @@ func _process(delta: float) -> void:
 	if progress == null:
 		$ProgressBar.hide()
 	else:
-		$ProgressBar.show()
-		$ProgressBar.value = progress
+		if progress >= 100:
+			$ProgressBar.hide()
+			progress = null
+		else:
+			$ProgressBar.show()
+			$ProgressBar.value = progress
 	
 func queue_add(val):
 	production_queue_amount += val
@@ -35,6 +40,3 @@ func queue_add(val):
 func queue_subtract(val):	
 	production_queue_amount -= val
 	$LabelQueue.text = "  %.0f   " % production_queue_amount
-	
-func _reset_progress():
-	progress = null
