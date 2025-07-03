@@ -1,0 +1,44 @@
+[gd_scene load_steps=7 format=3 uid="uid://cw54w6651g2xs"]
+
+[ext_resource type="Script" uid="uid://bd0ub6mnhreim" path="res://effects/muzzle_flash.gd" id="1_vctsq"]
+[ext_resource type="Texture2D" uid="uid://r71k1rihj741" path="res://effects/puff2.png" id="2_vctsq"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_iylrs"]
+resource_local_to_scene = true
+load_path = "res://.godot/imported/puff.png-940e294aece8af88d450b224470b52f1.ctex"
+
+[sub_resource type="Curve" id="Curve_ic25x"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.0432432, 1), 0.0, 0.0, 0, 0, Vector2(0.713514, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_y806x"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.0810811, 0.449438), 0.0, 0.0, 0, 0, Vector2(0.232432, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_7h41p"]
+offsets = PackedFloat32Array(0, 0.226415)
+colors = PackedColorArray(1, 1, 0.0156863, 1, 1, 0, 0, 1)
+
+[node name="Node2D" type="Node2D"]
+z_index = 10
+script = ExtResource("1_vctsq")
+
+[node name="CPUParticles2D" type="CPUParticles2D" parent="."]
+amount = 1
+texture = SubResource("CompressedTexture2D_iylrs")
+direction = Vector2(0, -1)
+spread = 6.55
+gravity = Vector2(0, 0)
+initial_velocity_min = 48.54
+initial_velocity_max = 87.38
+scale_amount_curve = SubResource("Curve_ic25x")
+color = Color(0.53, 0.53, 0.53, 1)
+
+[node name="CPUParticles2D2" type="CPUParticles2D" parent="."]
+amount = 1
+texture = ExtResource("2_vctsq")
+gravity = Vector2(0, 0)
+scale_amount_curve = SubResource("Curve_y806x")
+color_ramp = SubResource("Gradient_7h41p")
+
+[connection signal="finished" from="CPUParticles2D" to="." method="_on_cpu_particles_2d_finished"]

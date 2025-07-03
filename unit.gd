@@ -85,7 +85,7 @@ var compass_points = [
 	{"from": 247.5, "to": 292.5, "midpoint": 270, "animation": "west", "frame": 1},
 	{"from": 292.5, "to": 337.5, "midpoint": 315, "animation": "northwest", "frame": 2},
 ]
-@onready var turret_ray = $TurretRay
+@export var muzzle_flash_scene: PackedScene
 
 
 
@@ -234,7 +234,7 @@ func initiate_body():
 		
 		# Turret Position
 		if stats.has('turret_offset'):
-			turret_ray.position = Vector2(stats.turret_offset.x, stats.turret_offset.y) * $BodySprite.scale
+			$TurretRay.position = Vector2(stats.turret_offset.x, stats.turret_offset.y) * $BodySprite.scale
 	
 func subdivide_kite(corners: Array, divisions: int):
 	# corners ordered: top, right, bottom, left
@@ -269,11 +269,9 @@ func update_facing():
 	$BodySprite.rotation_degrees = inverted_deg
 	$ShadowSprite.rotation_degrees = inverted_deg
 	if stats.has('turret_offset'):
-		var new_turret_position = turret_ray.position
+		var new_turret_position = $TurretRay.position
 		var original_position = Vector2(stats.turret_offset.x, stats.turret_offset.y) * $BodySprite.scale
-		#turret_ray.position.y = original_position.rotated(rotation).y
-		turret_ray.position = original_position.rotated(rotation)
-		#print(original_position.rotated(rotation))
+		$TurretRay.position = original_position.rotated(deg_to_rad(inverted_deg))
 	
 	for point in compass_points:
 		if point.from > point.to:
@@ -389,7 +387,7 @@ func move_unit(delta: float) -> void:
 		#movement_destinations.pop_front()
 		
 func sync_turret(delta):
-	var turret_facing = rad_to_deg(turret_ray.global_rotation)
+	var turret_facing = rad_to_deg($TurretRay.global_rotation)
 	var actual_turret_facing = fposmod(turret_facing + 90, 360)
 	var animation_frame
 	
@@ -445,14 +443,14 @@ func align_turret(delta):
 	if target_current == null:
 		desired_angle = rotation
 	else:
-		var to_target = target_current.global_position - turret_ray.global_position
+		var to_target = target_current.global_position - $TurretRay.global_position
 		desired_angle = to_target.angle()
 	
-	var current_angle = turret_ray.global_rotation
+	var current_angle = $TurretRay.global_rotation
 	var angle_diff = wrapf(desired_angle - current_angle, -PI, PI)
 
 	var max_turn = turret_rotation_speed * delta
-	turret_ray.global_rotation += clamp(angle_diff, -max_turn, max_turn)
+	$TurretRay.global_rotation += clamp(angle_diff, -max_turn, max_turn)
 	
 func attempt_attack(delta):
 	
@@ -467,7 +465,7 @@ func attempt_attack(delta):
 		var distance = get_distance_to_target(self, target_current, true)
 		if distance <= weapon.range:
 			if weapon.type == "turret":
-				if is_facing_target(turret_ray, target_current):
+				if is_facing_target($TurretRay, target_current):
 					conduct_fireplan(weapon, target_current)
 			else:
 				if is_facing_target(self, target_current, weapon.arc / 2):
@@ -506,14 +504,18 @@ func conduct_fireplan(weapon, target):
 			if weapon.has("volly_delay"):
 				volly_delay = weapon.volly_delay
 						
-			if is_instance_valid(target_current):							
+			if is_instance_valid(target_current):					
 				projectile.shooter = self
 				projectile.effect = weapon.effect
 				projectile.speed = weapon.speed
 				projectile.damage = weapon.damage / weapon.volly
 				var shot_origin = global_position
 				if weapon.type == "turret":
-					shot_origin = turret_ray.global_position + turret_ray.target_position.rotated(turret_ray.global_rotation)
+					shot_origin = $TurretRay.global_position + $TurretRay.target_position.rotated($TurretRay.global_rotation)
+					if  weapon.effect == "cannon":
+						var muzzle_flash = muzzle_flash_scene.instantiate()
+						_map.add_child(muzzle_flash)
+						muzzle_flash.fire(shot_origin)					
 				projectile.fire(shot_origin, target_current.global_position)
 				await get_tree().create_timer(volly_delay).timeout		
 	
