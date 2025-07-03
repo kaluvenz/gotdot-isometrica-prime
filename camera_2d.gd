@@ -1,6 +1,7 @@
 extends Camera2D
 
 var zoom_levels = [
+	Vector2(1.4, 1.4),
 	Vector2(1, 1),
 	Vector2(0.8, 0.8),
 	Vector2(0.7, 0.7),

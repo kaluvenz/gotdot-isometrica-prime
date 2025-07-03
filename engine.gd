@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 	
 func spawn_unit(player, pos: Vector2, shortname = null):
 	if shortname == null:
-		shortname = ['command', 'tank_advanced'].pick_random()
+		shortname = ['command', 'ifv'].pick_random()
 	var unit_scene = load("res://unit.tscn")
 	var unit_instance = unit_scene.instantiate()
 	unit_instance.visible = false

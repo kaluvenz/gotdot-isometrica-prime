@@ -89,7 +89,9 @@ shape = SubResource("RectangleShape2D_3dcl6")
 shape = SubResource("RectangleShape2D_baxm0")
 
 [node name="TurretRay" type="RayCast2D" parent="."]
-target_position = Vector2(150, 0)
+modulate = Color(1, 0, 0, 1)
+z_index = 6
+target_position = Vector2(50, 0)
 
 [node name="HudNode" type="Node2D" parent="."]
 z_index = 20

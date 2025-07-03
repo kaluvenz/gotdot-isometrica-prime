@@ -85,6 +85,7 @@ var compass_points = [
 	{"from": 247.5, "to": 292.5, "midpoint": 270, "animation": "west", "frame": 1},
 	{"from": 292.5, "to": 337.5, "midpoint": 315, "animation": "northwest", "frame": 2},
 ]
+@onready var turret_ray = $TurretRay
 
 
 
@@ -225,11 +226,15 @@ func initiate_body():
 			var modded_tile = tile + $BodyCollision.global_position
 			tilemap.set_cell(tilemap.local_to_map(modded_tile), 0, Vector2(3,3))
 	else:	
-		var sprite_border_factor = 1.8 # Our sprites have quite a bit transparent border, so we need to shave some of it off
+		var sprite_border_factor = 1.3 # Our sprites have quite a bit transparent border, so we need to shave some of it off
 		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
 		$BumpCollision/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
 		$BumpCollision/CollisionShape2D.shape.size.x = 2
 		$BumpCollision/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x / 2 + 2
+		
+		# Turret Position
+		if stats.has('turret_offset'):
+			turret_ray.position = Vector2(stats.turret_offset.x, stats.turret_offset.y) * $BodySprite.scale
 	
 func subdivide_kite(corners: Array, divisions: int):
 	# corners ordered: top, right, bottom, left
@@ -263,6 +268,12 @@ func update_facing():
 	var animation_frame
 	$BodySprite.rotation_degrees = inverted_deg
 	$ShadowSprite.rotation_degrees = inverted_deg
+	if stats.has('turret_offset'):
+		var new_turret_position = turret_ray.position
+		var original_position = Vector2(stats.turret_offset.x, stats.turret_offset.y) * $BodySprite.scale
+		#turret_ray.position.y = original_position.rotated(rotation).y
+		turret_ray.position = original_position.rotated(rotation)
+		#print(original_position.rotated(rotation))
 	
 	for point in compass_points:
 		if point.from > point.to:
@@ -286,8 +297,9 @@ func update_facing():
 	else:	
 		facing_offset = -abs(deg - facing_midpoint)
 	
-	$BodySprite.rotation_degrees += facing_offset / 2
-	$ShadowSprite.rotation_degrees += facing_offset / 2		
+	# Facing tweak fix
+	#$BodySprite.rotation_degrees += facing_offset / 2
+	#$ShadowSprite.rotation_degrees += facing_offset / 2		
 		
 	if $BodySprite.animation != animation_frame:
 		$BodySprite.animation = animation_frame
@@ -377,7 +389,7 @@ func move_unit(delta: float) -> void:
 		#movement_destinations.pop_front()
 		
 func sync_turret(delta):
-	var turret_facing = rad_to_deg($TurretRay.global_rotation)
+	var turret_facing = rad_to_deg(turret_ray.global_rotation)
 	var actual_turret_facing = fposmod(turret_facing + 90, 360)
 	var animation_frame
 	
@@ -433,14 +445,14 @@ func align_turret(delta):
 	if target_current == null:
 		desired_angle = rotation
 	else:
-		var to_target = target_current.global_position - $TurretRay.global_position
+		var to_target = target_current.global_position - turret_ray.global_position
 		desired_angle = to_target.angle()
 	
-	var current_angle = $TurretRay.global_rotation
+	var current_angle = turret_ray.global_rotation
 	var angle_diff = wrapf(desired_angle - current_angle, -PI, PI)
 
 	var max_turn = turret_rotation_speed * delta
-	$TurretRay.global_rotation += clamp(angle_diff, -max_turn, max_turn)
+	turret_ray.global_rotation += clamp(angle_diff, -max_turn, max_turn)
 	
 func attempt_attack(delta):
 	
@@ -455,7 +467,7 @@ func attempt_attack(delta):
 		var distance = get_distance_to_target(self, target_current, true)
 		if distance <= weapon.range:
 			if weapon.type == "turret":
-				if is_facing_target($TurretRay, target_current):
+				if is_facing_target(turret_ray, target_current):
 					conduct_fireplan(weapon, target_current)
 			else:
 				if is_facing_target(self, target_current, weapon.arc / 2):
@@ -499,7 +511,10 @@ func conduct_fireplan(weapon, target):
 				projectile.effect = weapon.effect
 				projectile.speed = weapon.speed
 				projectile.damage = weapon.damage / weapon.volly
-				projectile.fire(global_position, target_current.global_position)
+				var shot_origin = global_position
+				if weapon.type == "turret":
+					shot_origin = turret_ray.global_position + turret_ray.target_position.rotated(turret_ray.global_rotation)
+				projectile.fire(shot_origin, target_current.global_position)
 				await get_tree().create_timer(volly_delay).timeout		
 	
 func no_orders(delta):
