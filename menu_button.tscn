@@ -10,6 +10,7 @@
 [node name="TextureButton" type="TextureButton"]
 size_flags_horizontal = 3
 size_flags_vertical = 3
+button_mask = 3
 texture_normal = ExtResource("1_amr24")
 texture_pressed = ExtResource("2_nuw4y")
 texture_hover = ExtResource("3_n5q2n")

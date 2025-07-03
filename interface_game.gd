@@ -28,23 +28,23 @@ func update_build_options(force_refresh: bool = false):
 	
 func construct_build_options(builder, force_refresh: bool = false):
 	if builder == null:
-		$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer.hide()
+		$GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer.hide()
 	else:	
 		if display_build_options_for != builder or force_refresh == true:
 			for old_button in get_tree().get_nodes_in_group("production_menu_buttons"):
 				old_button.queue_free()
-			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer.show()
-			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/RichTextLabel.text = builder.stats.name
+			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer.show()
+			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/RichTextLabel.text = builder.stats.name
 			for production_option in builder.stats.production_options:
 				# Instantiate our button scene
 				var button = load("res://menu_button.tscn").instantiate()				
 				# Add it to the node tree to ensure the _ready fires
-				$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/GridContainer.add_child(button)
+				$GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/GridContainer.add_child(button)
 				# Initalise our own configuration
 				button.init(builder, production_option)
-				button.custom_minimum_size.y = $GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/GridContainer.size.x / $GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer/GridContainer.columns
+				button.custom_minimum_size.y = $GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/GridContainer.size.x / $GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/GridContainer.columns
 				# Bind the signal
-				button.pressed.connect(_on_production_button_pressed.bind(button))
+				button.connect("gui_input", Callable(self, "_on_production_button_input").bind(button))
 				# Check if this production unit is already producing this item
 				var produces = builder.production_queue.filter(func(q): return q.shortname == production_option)
 				if produces.size() > 0:
@@ -53,7 +53,7 @@ func construct_build_options(builder, force_refresh: bool = false):
 				
 			display_build_options_for = builder
 		else:	
-			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer.show()
+			$GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer.show()
 		
 	
 func update_cursor():
@@ -79,10 +79,12 @@ func update_cursor():
 				
 func is_mouse_over_ui() -> bool:
 	var hovered = get_viewport().gui_get_hovered_control()
-	var interface_game_ui = get_tree().get_nodes_in_group("nodes_interface_game")[0];
 	if hovered == null:
 		return false
-	return interface_game_ui.is_ancestor_of(hovered)
+	var interface_game_ui = get_tree().get_nodes_in_group("nodes_interface_game")
+	if interface_game_ui.size() == 0:
+		return false
+	return interface_game_ui[0].is_ancestor_of(hovered)
 	
 func specify_mouse_cursor(mode: String):
 	var tex
@@ -102,7 +104,7 @@ func specify_mouse_cursor(mode: String):
 				Input.set_custom_mouse_cursor(tex, Input.CURSOR_ARROW, Vector2(16, 16))
 		else:
 			Input.set_custom_mouse_cursor(null)	
-			
+						
 func _input(event):
 	if Input.is_action_just_pressed("hard_cancel"):
 		var selected_units = _engine.units.filter(func(u): return u.player == _engine.PLAYER and u.selected == true)
@@ -117,12 +119,8 @@ func _input(event):
 			
 		get_viewport().set_input_as_handled()
 		
-func _on_production_button_pressed(button):
-	button.queue_add(1)
-	button.production_unit.production_queue.push_back({
-		"shortname": button.production_choice,
-		"progress": 0,
-		"total": _engine.unit_catelogue[button.production_choice].production_time,
-		"button": button
-	})
-	print(button.production_unit.stats.name, " wants to build a ", button.production_choice)
+func _on_production_button_input(event, button):
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
+		button.production_unit.build_queue_item_add(button.production_choice, button)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
+		button.production_unit.build_queue_item_remove(button.production_choice)

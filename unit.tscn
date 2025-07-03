@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://b5366gklpwyt7" path="res://effects/puff.png" id="3_davkp"]
 [ext_resource type="Texture2D" uid="uid://dnw4waelj8fy6" path="res://units/command/sprite.png" id="3_of1k5"]
 [ext_resource type="SpriteFrames" uid="uid://jgiy82eggfjm" path="res://units/tank_medium/tank_medium_hq.tres" id="4_74e6i"]
-[ext_resource type="SpriteFrames" uid="uid://dl6ae8ksbox7a" path="res://units/tank_advanced/tank_advanced.tres" id="4_yjdlg"]
+[ext_resource type="SpriteFrames" uid="uid://dyjirv55hm7mt" path="res://units/ifv/ifv.tres" id="4_yjdlg"]
 [ext_resource type="Texture2D" uid="uid://cbfws73gx0ffa" path="res://icons/repair.png" id="5_1sk4h"]
 
 [sub_resource type="Curve" id="Curve_davkp"]

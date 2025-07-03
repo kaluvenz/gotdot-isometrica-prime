@@ -30,7 +30,7 @@ func _ready():
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _capture_next():
-	get_node("Node3D/Sketchfab_Scene/Sketchfab_model/453324551d274e27952a34af01bf4fbf_fbx/RootNode/Turret").rotation_degrees.y = current_index * ROTATION_STEP
+	get_node("Node3D/Sketchfab_Scene/Sketchfab_model/vehicle-ifv-dmm08_fbx/Object_2/RootNode/BODY_body/Turret").rotation_degrees.y = current_index * ROTATION_STEP
 	if current_index >= TOTAL_DIRECTIONS:
 		print("Done capturing all directions.")
 		return
@@ -47,7 +47,7 @@ func _capture_next():
 		img.save_png(filename)
 		print("Saved: ", filename)
 		turret += 1
-		get_node("Node3D/Sketchfab_Scene/Sketchfab_model/453324551d274e27952a34af01bf4fbf_fbx/RootNode/Turret").rotation_degrees.y -= ROTATION_STEP
+		get_node("Node3D/Sketchfab_Scene/Sketchfab_model/vehicle-ifv-dmm08_fbx/Object_2/RootNode/BODY_body/Turret").rotation_degrees.y -= ROTATION_STEP
 		
 		await get_tree().process_frame
 

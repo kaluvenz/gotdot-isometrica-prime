@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3 uid="uid://et5dm77stkso"]
+[gd_scene load_steps=8 format=3 uid="uid://et5dm77stkso"]
 
 [ext_resource type="Script" uid="uid://cd3iojfrtaprj" path="res://interface_game.gd" id="1_70wfi"]
 [ext_resource type="Texture2D" uid="uid://cjbu4awe0ajsj" path="res://textures/9ui.png" id="2_3obxv"]
+[ext_resource type="Texture2D" uid="uid://b6rxp10ftdwkf" path="res://textures/blue_9.png" id="2_judwh"]
 [ext_resource type="FontFile" uid="uid://bw657h6qaypaw" path="res://fonts/BlackOpsOne-Regular.ttf" id="3_apf3d"]
 [ext_resource type="Shader" uid="uid://dyut71i1vgct6" path="res://interface_game_minimap.gdshader" id="4_dfs0e"]
-[ext_resource type="Texture2D" uid="uid://diw1aqqra03bo" path="res://textures/CRTFrame.png" id="5_ey730"]
+[ext_resource type="Texture2D" uid="uid://bbqrnp453tpdw" path="res://textures/mapframe.png" id="5_judwh"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ey730"]
 shader = ExtResource("4_dfs0e")
@@ -22,7 +23,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="SidebarUI" type="Control" parent="GameUI"]
-custom_minimum_size = Vector2(256, 0)
+custom_minimum_size = Vector2(272, 0)
 layout_mode = 1
 anchors_preset = 11
 anchor_left = 1.0
@@ -38,12 +39,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("2_3obxv")
-region_rect = Rect2(0, 0, 192, 192)
-patch_margin_left = 64
-patch_margin_top = 64
-patch_margin_right = 64
-patch_margin_bottom = 64
+texture = ExtResource("2_judwh")
+region_rect = Rect2(0, 0, 384, 384)
+patch_margin_left = 128
+patch_margin_top = 128
+patch_margin_right = 128
+patch_margin_bottom = 128
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
 
 [node name="HBoxContainer" type="HBoxContainer" parent="GameUI/SidebarUI"]
 layout_mode = 1
@@ -54,7 +57,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="MarginContainerLeft" type="MarginContainer" parent="GameUI/SidebarUI/HBoxContainer"]
-custom_minimum_size = Vector2(3, 0)
+custom_minimum_size = Vector2(17, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -77,7 +80,7 @@ fit_content = true
 horizontal_alignment = 1
 
 [node name="Control" type="Control" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer"]
-custom_minimum_size = Vector2(250, 128)
+custom_minimum_size = Vector2(256, 128)
 layout_mode = 2
 
 [node name="MinimapRect" type="TextureRect" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/Control"]
@@ -97,23 +100,34 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("5_ey730")
+texture = ExtResource("5_judwh")
 expand_mode = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer"]
+[node name="HBoxContainer" type="HBoxContainer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MarginContainer" type="MarginContainer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer"]
+custom_minimum_size = Vector2(10, 0)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="RichTextLabel" type="RichTextLabel" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer"]
+[node name="RichTextLabel" type="RichTextLabel" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer"]
 layout_mode = 2
 text = "Construction Options"
 fit_content = true
 horizontal_alignment = 1
 
-[node name="GridContainer" type="GridContainer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/VBoxContainer"]
+[node name="GridContainer" type="GridContainer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer"]
 layout_mode = 2
-size_flags_vertical = 3
 columns = 3
+
+[node name="MarginContainer2" type="MarginContainer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer"]
+custom_minimum_size = Vector2(10, 0)
+layout_mode = 2
 
 [node name="MarginContainerRight" type="MarginContainer" parent="GameUI/SidebarUI/HBoxContainer"]
 custom_minimum_size = Vector2(3, 0)
@@ -121,6 +135,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="UnitUI" type="Control" parent="GameUI"]
+clip_contents = true
 custom_minimum_size = Vector2(256, 192)
 layout_mode = 1
 anchors_preset = 2
@@ -135,10 +150,14 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = 64.0
 grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("2_3obxv")
+region_rect = Rect2(0, 0, 192, 192)
 patch_margin_left = 64
 patch_margin_top = 64
 patch_margin_right = 64
 patch_margin_bottom = 64
+axis_stretch_horizontal = 2
+axis_stretch_vertical = 2

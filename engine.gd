@@ -68,6 +68,7 @@ func spawn_unit(player, pos: Vector2, shortname = null):
 		shortname = ['command', 'tank_advanced'].pick_random()
 	var unit_scene = load("res://unit.tscn")
 	var unit_instance = unit_scene.instantiate()
+	unit_instance.visible = false
 	unit_instance.player = player
 	unit_instance.global_position = pos
 	unit_instance.stats = get_unit_stats(shortname)
@@ -75,8 +76,12 @@ func spawn_unit(player, pos: Vector2, shortname = null):
 	game_map.add_child(unit_instance)
 	units.push_front(unit_instance)
 	
+	return unit_instance
+	
 		
 func _input(event):
+	if _root.interface.is_mouse_over_ui():
+		return false
 	var camera := get_viewport().get_camera_2d()
 	var click_pos = camera.get_global_mouse_position()	
 	

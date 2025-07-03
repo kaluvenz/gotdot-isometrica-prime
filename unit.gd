@@ -9,6 +9,8 @@ var ref = "0x00000"
 var movement_destinations = []
 var movement_navigation_points = []
 var player = 1
+var spawned_at = 0
+var collision_bypassed_until_exit_from = null
 var stats := {
 	"name": "Medium Tank",
 	"shortname": "tank_medium",
@@ -103,15 +105,18 @@ func _ready() -> void:
 	
 	compass_points = _engine.compass_points
 	compass_points.sort_custom(func(a,b): return a.to < b.to)
+	spawned_at = Time.get_ticks_msec()
 
 	initiate_body()
 	initiate_soundsystem()
 	initiate_stats()
+	update_hud()
+	show()
 	
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	update_hud(delta)
+	update_hud()
 	
 	if target_current != null and (not is_instance_valid(target_current) or target_current.is_dead == true):
 		target_current = null
@@ -399,7 +404,7 @@ func make_particles(delta):
 		$BodySprite.position.y = 0
 		$DustParticles.emitting = false
 		
-func update_hud(delta):
+func update_hud():
 	$HudNode.rotation_degrees = 360 - rotation_degrees
 	$HudNode/Control/HBoxContainer/VBoxContainer/Health.value = health / stats.health * 100
 	if progress > 0:
@@ -485,6 +490,9 @@ func conduct_fireplan(weapon, target):
 		for i in weapon.volly:
 			var projectile = projectile_scene.instantiate()
 			get_tree().current_scene.add_child(projectile)
+			var volly_delay = 0.1
+			if weapon.has("volly_delay"):
+				volly_delay = weapon.volly_delay
 						
 			if is_instance_valid(target_current):							
 				projectile.shooter = self
@@ -492,7 +500,7 @@ func conduct_fireplan(weapon, target):
 				projectile.speed = weapon.speed
 				projectile.damage = weapon.damage / weapon.volly
 				projectile.fire(global_position, target_current.global_position)
-				await get_tree().create_timer(0.1).timeout		
+				await get_tree().create_timer(volly_delay).timeout		
 	
 func no_orders(delta):
 	#var targets = _engine.units.filter(func(u): return u != self)
@@ -587,16 +595,21 @@ func _on_nav_agent_target_reached() -> void:
 func _on_bump_collision_area_entered(area: Area2D) -> void:
 	var impassable = area.get_parent()
 	if area.name == "BodyCollision":
-		if not blocked_by.has(impassable):
-			#print(ref, " blocked by ", impassable.ref)
-			blocked_by.push_back(impassable)
-			if blocked_since == null:
-				blocked_since = Time.get_ticks_msec()
+		# If we just spawned, we ignore factory collision
+		if collision_bypassed_until_exit_from != impassable:
+			if not blocked_by.has(impassable):
+				#print(ref, " blocked by ", impassable.ref)
+				blocked_by.push_back(impassable)
+				if blocked_since == null:
+					blocked_since = Time.get_ticks_msec()
 
 
 func _on_bump_collision_area_exited(area: Area2D) -> void:
 	var impassable = area.get_parent()
 	if area.name == "BodyCollision":
+		# If we exited the factory colission, we can now collide with it
+		if collision_bypassed_until_exit_from == impassable:
+			collision_bypassed_until_exit_from = null
 		if blocked_by.has(impassable):
 			#print(ref, " unblocked from ", impassable.ref)
 			blocked_by.pop_at(blocked_by.find(impassable))
@@ -689,4 +702,37 @@ func work_build_queue(delta):
 			production_queue.remove_at(0)	
 			
 func work_build_complete(shortname):
-	print(self.stats.name, " built a ", shortname)
+	var new_unit = _engine.spawn_unit(player, global_position, shortname)
+	var deploy_location = global_position + Vector2(200, -100)
+	new_unit.collision_bypassed_until_exit_from = self
+	new_unit.look_at(deploy_location)
+	new_unit.movement_destinations.push_front(deploy_location)			
+	
+func build_queue_item_add(shortname, related_button = null):
+	if is_instance_valid(related_button):
+		related_button.queue_add(1)
+	else:
+		related_button = null
+			
+	production_queue.push_back({
+		"shortname": shortname,
+		"progress": 0,
+		"total": _engine.unit_catelogue[shortname].production_time,
+		"button": related_button
+	})
+	
+func build_queue_item_remove(shortname):
+	var last_key = null
+	var i = 0
+	var related_button = null
+	for item in production_queue:			
+		if item.shortname == shortname:
+			last_key = i
+			related_button = item.button
+		i += 1	
+	if last_key != null:
+		if is_instance_valid(related_button):
+			related_button.queue_subtract(1)
+			if last_key == 0:
+				related_button.progress = null
+		production_queue.remove_at(last_key)	
