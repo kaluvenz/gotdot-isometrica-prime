@@ -1,7 +1,6 @@
-[gd_scene load_steps=4 format=3 uid="uid://b1x0bo4rybcmv"]
+[gd_scene load_steps=3 format=3 uid="uid://b1x0bo4rybcmv"]
 
 [ext_resource type="Script" uid="uid://esuw8kpre2if" path="res://3d_capture.gd" id="1_vryw1"]
-[ext_resource type="PackedScene" uid="uid://c0nouvmkjrpy8" path="res://models/tank_cruiser/sketchfab_scene.tscn" id="2_vryw1"]
 
 [sub_resource type="Environment" id="Environment_vryw1"]
 background_mode = 1
@@ -25,9 +24,6 @@ size = 10.587
 environment = SubResource("Environment_vryw1")
 
 [node name="Node3D" type="Node3D" parent="."]
-
-[node name="Sketchfab_Scene" parent="Node3D" instance=ExtResource("2_vryw1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0857452, 0, 1.16352)
 
 [node name="OmniLight3D" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.07065, 3.205, 0)

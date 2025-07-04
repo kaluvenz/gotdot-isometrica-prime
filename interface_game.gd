@@ -5,6 +5,9 @@ var _map
 var current_cursor
 var valid_cursors = ["move", "attack", "select"]
 var display_build_options_for = null
+@onready var tween := create_tween()
+@onready var money_label := $GameUI/SidebarUI/HBoxContainer/VBoxContainer/RichTextLabel
+var displayed_funds := 0
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -43,6 +46,10 @@ func construct_build_options(builder, force_refresh: bool = false):
 				# Initalise our own configuration
 				button.init(builder, production_option)
 				button.custom_minimum_size.y = $GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/GridContainer.size.x / $GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/GridContainer.columns
+				if _engine.globals_get(builder.player, "money") != null and _engine.get_unit_stats(production_option).production_cost <= _engine.globals_get(builder.player, "money"):
+					button.disabled = false
+				else:
+					button.disabled = true	
 				# Bind the signal
 				button.connect("gui_input", Callable(self, "_on_production_button_input").bind(button))
 				# Check if this production unit is already producing this item
@@ -124,3 +131,16 @@ func _on_production_button_input(event, button):
 		button.production_unit.build_queue_item_add(button.production_choice, button)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
 		button.production_unit.build_queue_item_remove(button.production_choice)
+		
+func update_funds_display(actual_funds: int):
+	tween.kill()  # Cancel any running tween
+	tween = create_tween()
+	
+	tween.tween_method(
+		func(v): 
+			displayed_funds = int(v)
+			money_label.text = "[center]$%d[/center]" % displayed_funds,
+		displayed_funds,
+		actual_funds,
+		1  # duration in seconds
+	)			

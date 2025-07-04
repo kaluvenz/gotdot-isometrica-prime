@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://b6b2x5o0e6wcn"]
+[gd_scene load_steps=17 format=3 uid="uid://b6b2x5o0e6wcn"]
 
 [ext_resource type="Script" uid="uid://cr54rlvig065h" path="res://unit.gd" id="1_btf8p"]
 [ext_resource type="PackedScene" uid="uid://cu2dkp0s1nfs2" path="res://projectile.tscn" id="2_baxm0"]
@@ -6,7 +6,6 @@
 [ext_resource type="Texture2D" uid="uid://b5366gklpwyt7" path="res://effects/puff.png" id="3_davkp"]
 [ext_resource type="Texture2D" uid="uid://dnw4waelj8fy6" path="res://units/command/sprite.png" id="3_of1k5"]
 [ext_resource type="PackedScene" uid="uid://cw54w6651g2xs" path="res://effects/muzzle_flash.tscn" id="3_yjdlg"]
-[ext_resource type="SpriteFrames" uid="uid://jgiy82eggfjm" path="res://units/tank_medium/tank_medium_hq.tres" id="4_74e6i"]
 [ext_resource type="SpriteFrames" uid="uid://dyjirv55hm7mt" path="res://units/ifv/ifv.tres" id="4_yjdlg"]
 [ext_resource type="Texture2D" uid="uid://cbfws73gx0ffa" path="res://icons/repair.png" id="5_1sk4h"]
 
@@ -59,10 +58,9 @@ animation = &"face_east"
 [node name="ShadowSprite" type="AnimatedSprite2D" parent="."]
 modulate = Color(0, 0, 0, 0.470588)
 z_index = 2
-sprite_frames = ExtResource("4_74e6i")
+sprite_frames = ExtResource("4_yjdlg")
 animation = &"face_east"
-frame = 2
-offset = Vector2(5, 10)
+offset = Vector2(-5, 10)
 
 [node name="DustParticles" type="CPUParticles2D" parent="."]
 z_index = 1

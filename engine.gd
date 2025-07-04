@@ -28,6 +28,12 @@ var compass_points = [
 ]
 var y_scale = 1
 var unit_catelogue = {}
+var globals = {}
+var global_template = {
+		"name": "Player",
+		"money": 0,
+}
+var transactions = []
 
 
 # Called when the node enters the scene tree for the first time.
@@ -38,7 +44,9 @@ func _ready() -> void:
 	game_map = load("res://map.tscn").instantiate()
 	add_child(game_map)
 	
-	$MapSubViewport/Minimap.add_child(game_map.get_node("Terrain").duplicate())
+	var game_map_copy = game_map.get_node("Terrain").duplicate()
+	game_map_copy.set_script(null)
+	$MapSubViewport/Minimap.add_child(game_map_copy)
 	var shroud_layer_copy = game_map.shroud_layer.duplicate()
 	shroud_layer_copy.name = "TerrainShroud"
 	$MapSubViewport/Minimap.add_child(shroud_layer_copy)
@@ -53,6 +61,7 @@ func _ready() -> void:
 	$MapSubViewport.size.y = 256
 	
 	preload_units()
+
 	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -62,11 +71,19 @@ func _process(delta: float) -> void:
 	if units.size() < starting_units:
 		for i in range(units.size(),starting_units):
 			spawn_unit((i % 2)+1, pos + Vector2(i * 200, i * 200))
+			
+	process_transactions(delta)		
 	
 func spawn_unit(player, pos: Vector2, shortname = null):
+	var unit_scene
 	if shortname == null:
-		shortname = ['command', 'ifv'].pick_random()
-	var unit_scene = load("res://unit.tscn")
+		shortname = ['command', 'jeep', 'squad'].pick_random()
+		
+	if shortname == "squad":
+		unit_scene = load("res://units/squad/squad.tscn")
+	else:
+		unit_scene = load("res://unit.tscn")
+	
 	var unit_instance = unit_scene.instantiate()
 	unit_instance.visible = false
 	unit_instance.player = player
@@ -80,7 +97,7 @@ func spawn_unit(player, pos: Vector2, shortname = null):
 	
 		
 func _input(event):
-	if _root.interface.is_mouse_over_ui():
+	if _root.interface.is_mouse_over_ui() and is_dragging == false:
 		return false
 	var camera := get_viewport().get_camera_2d()
 	var click_pos = camera.get_global_mouse_position()	
@@ -291,3 +308,53 @@ func get_unit_stats(shortname):
 				
 		unit_catelogue[shortname] = json_stats
 	return unit_catelogue[shortname]
+	
+func globals_set(player, field, value):
+	var player_key = "player_%d" % player
+	if globals.has(player_key):
+		globals[player_key].set(field, value)
+	else:
+		globals.set(player_key, global_template)
+		globals[player_key].set(field, value)
+	
+func globals_get(player, field):
+	var player_key = "player_%d" % player
+	if globals.has(player_key):
+		if globals[player_key].has(field):
+			return globals[player_key][field]
+		else:
+			return null	
+	else:
+		return null	
+		
+func process_transactions(delta):
+	var transaction = transactions.pop_front()		
+	var runs = 0
+	# Process transaction log, maximum of 10 per frame
+	while transaction != null:
+		runs += 1
+		var current_funds = globals_get(transaction.player, "money")
+		if current_funds == null:
+			current_funds = 0
+			
+		var new_funds = current_funds
+		if transaction.type == "refund" or transaction.type == "deposit":
+			new_funds += transaction.value
+		elif transaction.type == "withdrawal":
+			new_funds -= transaction.value
+			
+		globals_set(transaction.player, "money", new_funds)
+		if transaction.player == PLAYER:
+			if get_tree().get_nodes_in_group("nodes_interface_game").size() > 0:
+				get_tree().get_nodes_in_group("nodes_interface_game")[0].update_funds_display(new_funds)
+				for button in get_tree().get_nodes_in_group("production_menu_buttons"):
+					if button.production_cost_int <= new_funds:
+						button.disabled = false
+					else:
+						button.disabled = true
+					
+		if runs > 10:
+			break
+		else:	
+			transaction = transactions.pop_front()
+		

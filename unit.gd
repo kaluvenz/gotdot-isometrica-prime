@@ -23,8 +23,7 @@ var stats := {
 	"movement_turn_rate": 5,
 	"health": 600,
 	"weapons": [
-		{"name": "cannon", "arc": 360, "volly": 1, "reload": 2, "damage": 100, "range": 500, "speed":500, "type": "turret", "effect": "cannon", "sound":"res://sounds/weapons/cannon1.mp3"},
-		{"name": "coax", "arc": 120, "volly": 9, "reload": 4, "damage": 20, "range": 400, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-light.mp3"}
+		{"name": "mg", "arc": 360, "volly": 9, "reload": 4, "damage": 20, "range": 400, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-light.mp3"}
 	],
 	"sounds_selected": ["res://sounds/voice/yup1.wav", "res://sounds/voice/yup2.wav"],
 	"sounds_affirmative": ["res://sounds/voice/agree1.wav", "res://sounds/voice/agree2.wav", "res://sounds/voice/agree3.wav"],
@@ -165,7 +164,7 @@ func initiate_body():
 		
 	var dimension_scale = texture_size.x / texture_size.y
 	var requested_size = Vector2(stats.size, stats.size / dimension_scale)
-	$StructureSprite.scale = requested_size / texture_size
+	$StructureSprite.scale = requested_size / texture_size 
 	$StructureShadowSprite.scale = requested_size / texture_size
 	
 	$BodySprite.scale = requested_size / texture_size
@@ -296,8 +295,8 @@ func update_facing():
 		facing_offset = -abs(deg - facing_midpoint)
 	
 	# Facing tweak fix
-	#$BodySprite.rotation_degrees += facing_offset / 2
-	#$ShadowSprite.rotation_degrees += facing_offset / 2		
+	$BodySprite.rotation_degrees += facing_offset / 2
+	$ShadowSprite.rotation_degrees += facing_offset / 2		
 		
 	if $BodySprite.animation != animation_frame:
 		$BodySprite.animation = animation_frame
@@ -317,9 +316,12 @@ func move_to_point(point, mode):
 		movement_navigation_points.clear()
 		movement_destinations.clear()
 		movement_destinations.push_front(point)
-		
-	play_sound("affirmative")
-	play_sound("move")
+	
+	# If we have multiple units selected, we only play these sounds if we are the first unit of each type
+	var matching_type_units = _engine.units.filter(func(u): return u.player == player and u.selected == true and u.stats.shortname == stats.shortname)	
+	if matching_type_units.size() > 0 and matching_type_units[0] == self:
+		play_sound("affirmative")
+		play_sound("move")
 				
 func fix_blocked(delta: float):
 	if blocked_maneuver.type == null and blocked_since != null:
@@ -359,7 +361,6 @@ func move_unit(delta: float) -> void:
 		return
 	
 	var target_position = null	
-	
 	if movement_navigation_points.size() == 0 and movement_destinations.size() > 0:
 		#print("No Nav, Has Path")
 		$NavAgent.target_position = movement_destinations[0]
@@ -372,7 +373,7 @@ func move_unit(delta: float) -> void:
 		is_moving = true
 		target_position = movement_navigation_points[0]
 		$NavAgent.get_next_path_position()
-	
+
 	var to_target = target_position - global_position
 	var desired_angle = to_target.angle()	
 	var angle_diff = wrapf(desired_angle - rotation, -PI, PI)
@@ -385,6 +386,14 @@ func move_unit(delta: float) -> void:
 	update_facing()
 	#if global_position.distance_to(target_position) < 20:
 		#movement_destinations.pop_front()
+		
+func rotate_towards_target(target: Node2D, max_step: float) -> void:
+	var to_target = (target.global_position - global_position).normalized()
+	var target_angle = to_target.angle()
+	var angle_diff = wrapf(target_angle - rotation, -PI, PI)
+		
+	rotation += clamp(angle_diff, -max_step, max_step)
+	update_facing()
 		
 func sync_turret(delta):
 	var turret_facing = rad_to_deg($TurretRay.global_rotation)
@@ -490,6 +499,9 @@ func attempt_attack(delta):
 		engagement_direction.y /= _engine.y_scale
 		var engagement_position = target_current.global_position - engagement_direction * (weapon.range - ($NavAgent.target_desired_distance * _engine.y_scale))
 		movement_destinations.push_back(engagement_position)
+		
+	if weapons_out_of_arc.size() > 0 and movement_destinations.size() == 0:
+		rotate_towards_target(target_current, stats.movement_turn_rate * delta)
 		
 	
 func conduct_fireplan(weapon, target):
@@ -726,17 +738,23 @@ func work_build_complete(shortname):
 	new_unit.movement_destinations.push_front(deploy_location)			
 	
 func build_queue_item_add(shortname, related_button = null):
-	if is_instance_valid(related_button):
-		related_button.queue_add(1)
+	if _engine.globals_get(player, "money") != null and _engine.get_unit_stats(shortname).production_cost <= _engine.globals_get(player, "money"):
+		_engine.transactions.push_back({"player": player, "type": "withdrawal", "value": _engine.get_unit_stats(shortname).production_cost})
+		
+		if is_instance_valid(related_button):
+			related_button.queue_add(1)
+		else:
+			related_button = null
+				
+		production_queue.push_back({
+			"shortname": shortname,
+			"progress": 0,
+			"total": _engine.get_unit_stats(shortname).production_time,
+			"button": related_button
+		})
 	else:
-		related_button = null
-			
-	production_queue.push_back({
-		"shortname": shortname,
-		"progress": 0,
-		"total": _engine.unit_catelogue[shortname].production_time,
-		"button": related_button
-	})
+		#insufficient funds
+		pass
 	
 func build_queue_item_remove(shortname):
 	var last_key = null
@@ -752,4 +770,5 @@ func build_queue_item_remove(shortname):
 			related_button.queue_subtract(1)
 			if last_key == 0:
 				related_button.progress = null
-		production_queue.remove_at(last_key)	
+		production_queue.remove_at(last_key)
+		_engine.transactions.push_back({"player": player, "type": "refund", "value": _engine.get_unit_stats(shortname).production_cost})	

@@ -3,6 +3,7 @@ var _engine
 var _interface_game
 var production_unit := PackedScene
 var production_choice := ""
+var production_cost_int = 0
 var production_queue_amount = 0
 var production_queue_last = 0
 var progress = null
@@ -17,7 +18,8 @@ func init(unit, choice):
 	production_choice = choice
 	production_unit = unit
 	$TextureRect.texture = _engine.unit_catelogue[choice].icon
-	var production_cost = "$%.0f  " % _engine.unit_catelogue[choice].production_cost
+	production_cost_int = _engine.unit_catelogue[choice].production_cost
+	var production_cost = "$%.0f  " % production_cost_int
 	$Label.text = production_cost
 	$LabelQueue.text = "  %.0f   " % production_queue_amount
 

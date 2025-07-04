@@ -26,6 +26,7 @@ func _ready() -> void:
 	add_child(map_instance)
 	
 	shroud_layer = $Terrain.duplicate()
+	shroud_layer.set_script(null)
 	add_child(shroud_layer)
 	shroud_layer.clear()
 	shroud_layer.tile_set = preload("res://tiles/black.tres")

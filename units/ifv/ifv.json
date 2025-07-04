@@ -5,12 +5,12 @@
 	"spriteframe_animated": "res://units/ifv/ifv.tres",
 	"icon": "res://units/ifv/icon.png",
 	"types": ["combat", "mobile"],
-	"size": 180,
+	"size": 160,
 	"movement_speed": 180,
 	"movement_turn_rate": 5,
 	"health": 450,
 	"weapons": [		
-		{"name": "autocannon", "arc": 360, "volly": 3, "volly_delay": 0.5, "reload": 5, "damage": 100, "range": 500, "speed": 800, "type": "turret", "effect": "cannon", "sound":"res://sounds/weapons/autocannon.wav"}
+		{"name": "autocannon", "arc": 360, "volly": 3, "volly_delay": 0.5, "reload": 5, "damage": 200, "range": 500, "speed": 800, "type": "turret", "effect": "cannon", "sound":"res://sounds/weapons/autocannon.wav"}
 	],
 	"turret_offset": {"x": 0, "y": -48},
 	"sounds_selected": ["res://sounds/voice/mnyes3.mp3"],

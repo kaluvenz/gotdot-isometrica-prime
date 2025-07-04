@@ -11,7 +11,7 @@
 	"health": 2000,
 	"weapons": [],
 	"production_options": [
-		"jeep", "ifv", "tank_medium", "tank_advanced"
+		"jeep", "ifv", "tank_medium", "tank_advanced", "squad"
 	],
 	"sounds_selected": ["res://sounds/voice/yup1.wav", "res://sounds/voice/yup2.wav"],
 	"sounds_affirmative": ["res://sounds/voice/agree1.wav", "res://sounds/voice/agree2.wav", "res://sounds/voice/agree3.wav"],
