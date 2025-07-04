@@ -35,3 +35,11 @@ func load_json(jsonPath):
 			return data
 		else:
 			return null	
+
+func _debug_draw(point):
+	var color_rect = ColorRect.new()
+	color_rect.global_position = point
+	color_rect.color = Color.RED
+	color_rect.size = Vector2(4,4)
+	color_rect.z_index = 4096
+	add_child(color_rect)

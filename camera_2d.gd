@@ -15,10 +15,16 @@ var current_zoom = 1
 var pan_speed := 1200  # pixels per second
 var nodes_root = null
 var nodes_map = null
+var focused := true
+var unfocus_timer = null
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:	
-	pass
+	unfocus_timer = Timer.new()
+	unfocus_timer.one_shot = true
+	unfocus_timer.wait_time = 1.0
+	add_child(unfocus_timer)
+	unfocus_timer.timeout.connect(_on_unfocus_timeout)
 	
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -33,10 +39,13 @@ func _process(delta: float) -> void:
 		nodes_map = get_tree().get_nodes_in_group("nodes_map")[0];
 	else:
 		nodes_map = null	
-		
 	
+	var mouse_pos = get_global_mouse_position()
+	var window_size = get_viewport().get_visible_rect().size
+
 	if nodes_root != null:
-		move_camera(delta)	
+		if focused == true:
+			move_camera(delta)
 	
 func move_camera(delta):
 	
@@ -98,3 +107,17 @@ func _unhandled_input(event):
 				var new_mouse_world_pos := get_global_mouse_position()
 				var offset := new_mouse_world_pos - mouse_world_pos
 				position -= offset
+				
+func _notification(notification):
+	
+	if unfocus_timer != null:
+		match notification:
+			NOTIFICATION_WM_MOUSE_EXIT:
+				unfocus_timer.start()
+			NOTIFICATION_WM_MOUSE_ENTER:
+				if unfocus_timer.is_stopped() == false:
+					unfocus_timer.stop()
+				focused = true		
+			
+func _on_unfocus_timeout():
+	focused = false			

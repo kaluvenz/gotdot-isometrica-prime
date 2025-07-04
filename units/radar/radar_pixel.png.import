@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxxjil1q477yb"
-path="res://.godot/imported/warehouse.png-f030dc14c26f10e39e01382852477a74.ctex"
+uid="uid://dn4uqul8kkdlu"
+path="res://.godot/imported/radar_pixel.png-89762e1d1047ded161da0d22240502d4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://units/buildings/warehouse.png"
-dest_files=["res://.godot/imported/warehouse.png-f030dc14c26f10e39e01382852477a74.ctex"]
+source_file="res://units/radar/radar_pixel.png"
+dest_files=["res://.godot/imported/radar_pixel.png-89762e1d1047ded161da0d22240502d4.ctex"]
 
 [params]
 

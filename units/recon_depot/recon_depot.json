@@ -1,0 +1,23 @@
+{
+	"name": "Recon Depot",
+	"shortname": "recon_depot",
+	"spriteframe": "res://units/recon_depot/recon_depot_pixel.png",
+	"spriteframe_animated": null,
+	"icon": "res://units/recon_depot/recon_depot_pixel.png",
+	"types": ["structure", "immobile", "production"],
+	"size": 600,
+	"movement_speed": 0,
+	"movement_turn_rate": 0,
+	"health": 2000,
+	"weapons": [],
+	"production_options": [
+		"jeep", "ifv"
+	],
+	"sounds_selected": ["res://sounds/voice/yup1.wav", "res://sounds/voice/yup2.wav"],
+	"sounds_affirmative": ["res://sounds/voice/agree1.wav", "res://sounds/voice/agree2.wav", "res://sounds/voice/agree3.wav"],
+	"sounds_move": [],
+	"sounds_arrived": [],
+	"sounds_died": ["res://sounds/other/explode.wav"],
+	"production_cost": 1200,
+	"production_time": 12,
+}

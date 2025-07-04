@@ -32,35 +32,37 @@ script = ExtResource("1_yabex")
 projectile_scene = ExtResource("2_gbhvy")
 muzzle_flash_scene = ExtResource("3_lggo0")
 
-[node name="SoldierOne" type="AnimatedSprite2D" parent="."]
+[node name="Soldiers" type="Node2D" parent="."]
+
+[node name="SoldierOne" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(-25, -25)
 sprite_frames = ExtResource("1_kam5a")
 animation = &"shoot_east"
 
-[node name="SoldierTwo" type="AnimatedSprite2D" parent="."]
+[node name="SoldierTwo" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(29, -28)
 sprite_frames = ExtResource("1_kam5a")
 animation = &"walk_west"
-frame_progress = 0.977085
+frame_progress = 0.0888037
 
-[node name="SoldierThree" type="AnimatedSprite2D" parent="."]
+[node name="SoldierThree" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(0, -3)
 scale = Vector2(1.01563, 1)
 sprite_frames = ExtResource("1_kam5a")
 animation = &"walk_west"
-frame_progress = 0.172635
+frame_progress = 0.284312
 
-[node name="SoldierFour" type="AnimatedSprite2D" parent="."]
+[node name="SoldierFour" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(-27, 21)
 sprite_frames = ExtResource("1_kam5a")
 animation = &"walk_west"
-frame_progress = 0.411411
+frame_progress = 0.52308
 
-[node name="SoldierFive" type="AnimatedSprite2D" parent="."]
+[node name="SoldierFive" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(28, 19)
 sprite_frames = ExtResource("1_kam5a")
 animation = &"walk_west"
-frame_progress = 0.796079
+frame_progress = 0.907774
 
 [node name="BodyCollision" type="Area2D" parent="."]
 

@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3 uid="uid://cu2dkp0s1nfs2"]
+[gd_scene load_steps=6 format=3 uid="uid://cu2dkp0s1nfs2"]
 
 [ext_resource type="Script" uid="uid://blhcgm3ss3fsr" path="res://projectile.gd" id="1_a85iw"]
-[ext_resource type="PackedScene" uid="uid://d0h7jeq68v1ns" path="res://impacts.tscn" id="2_dgwo2"]
 [ext_resource type="Texture2D" uid="uid://btlujplcnfutt" path="res://effects/shell.png" id="2_qxf0c"]
+[ext_resource type="PackedScene" uid="uid://bh5dstux0ibud" path="res://effects/sparks.tscn" id="2_sxmqc"]
+[ext_resource type="PackedScene" uid="uid://btt56kqriltkt" path="res://effects/explosion.tscn" id="3_sxmqc"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_dgwo2"]
 radius = 8.0
@@ -11,7 +12,8 @@ radius = 8.0
 z_index = 5
 collision_layer = 2
 script = ExtResource("1_a85iw")
-hit_effect_scene = ExtResource("2_dgwo2")
+hit_effect_scene = ExtResource("2_sxmqc")
+explosion_effect_scene = ExtResource("3_sxmqc")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 rotation = 1.5708

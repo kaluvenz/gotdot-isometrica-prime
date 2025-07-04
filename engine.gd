@@ -66,18 +66,15 @@ func _ready() -> void:
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	
-	var pos = Vector2(-600,-600)
-	var starting_units = 12
-	if units.size() < starting_units:
-		for i in range(units.size(),starting_units):
-			spawn_unit((i % 2)+1, pos + Vector2(i * 200, i * 200))
-			
 	process_transactions(delta)		
 	
 func spawn_unit(player, pos: Vector2, shortname = null):
+
+	if not unit_catelogue.has(shortname):
+		push_error(shortname, " does not exist")
+		return null
+
 	var unit_scene
-	if shortname == null:
-		shortname = ['command', 'jeep', 'squad'].pick_random()
 		
 	if shortname == "squad":
 		unit_scene = load("res://units/squad/squad.tscn")

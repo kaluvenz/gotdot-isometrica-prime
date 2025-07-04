@@ -145,12 +145,13 @@ func _physics_process(delta: float) -> void:
 
 func initiate_body():
 	var texture_size
-	if stats.spriteframe_animated == null:
-		texture_size = $StructureSprite.texture.get_size()
+	if stats.spriteframe_animated == null:		
 		$StructureSprite.texture = stats.spriteframe.duplicate()
+		texture_size = $StructureSprite.texture.get_size()
 		$StructureSprite.show()
 		$StructureShadowSprite.texture = stats.spriteframe.duplicate()
 		$StructureShadowSprite.show()
+		$StructureShadowSprite.hide()
 		$BodySprite.hide()
 		$ShadowSprite.hide()
 	else:
@@ -170,6 +171,42 @@ func initiate_body():
 	$BodySprite.scale = requested_size / texture_size
 	$ShadowSprite.scale = requested_size / texture_size
 	
+	$HudNode/SelectedSprite.scale = requested_size / $HudNode/SelectedSprite.texture.get_size().x
+	
+		# Buildings work different than units
+	if stats.types.has("structure"):
+		$BodyCollision/CollisionShape2D.shape = load("res://effects/isometric_shape_2d.tres")		
+		$BodyCollision/CollisionShape2D.scale = Vector2(requested_size.x / 128, requested_size.x / 128)
+		var collision_area_size = $BodyCollision/CollisionShape2D.shape.get_rect().size * Vector2(requested_size.x / 128, requested_size.x / 128)
+		var calculated_entity_size = Vector2(stats.size, stats.size / dimension_scale)
+		var offest = (collision_area_size.y - calculated_entity_size.y) / 2
+		$BodyCollision.position.y -= offest
+		$BumpCollision.queue_free()
+		
+		# Find the tiles under the collision poly and set them to a different tile
+		# (that is not passable) and looks like some sort of concrete
+		var points = []
+		var tilemap = _map.get_node("Terrain")
+		for point in $BodyCollision/CollisionShape2D.shape.points:
+			point *= $BodyCollision/CollisionShape2D.scale
+			point -= Vector2(1,1) * $BodyCollision/CollisionShape2D.scale
+			points.push_back(point)
+		points = subdivide_kite(points, 5)
+		
+		for tile in points:	
+			var modded_tile = tile + $BodyCollision.global_position
+			tilemap.set_cell(tilemap.local_to_map(modded_tile), 0, Vector2(3,3))
+	else:	
+		var sprite_border_factor = 1.3 # Our sprites have quite a bit transparent border, so we need to shave some of it off
+		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
+		$BumpCollision/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
+		$BumpCollision/CollisionShape2D.shape.size.x = 2
+		$BumpCollision/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x / 2 + 2
+		
+		# Turret Position
+		if stats.has('turret_offset'):
+			$TurretRay.position = Vector2(stats.turret_offset.x, stats.turret_offset.y) * $BodySprite.scale
+			
 	var radar_blip_instance = load("res://effects/radar_blip.tscn").instantiate()
 	radar_blip_instance.parent_node = self
 	_engine.get_node("MapSubViewport/Minimap").add_child(radar_blip_instance)
@@ -202,38 +239,7 @@ func initiate_body():
 		$StructureSprite.material.set_shader_parameter("strength", 0.3)
 		$BodySprite.material = shader_material
 		$BodySprite.material.set_shader_parameter("tint_color",  Color(0,0,1,1))
-		$BodySprite.material.set_shader_parameter("strength", 0.3)	
-
-	# Buildings work different than units
-	if stats.types.has("structure"):
-		$BodyCollision/CollisionShape2D.shape = load("res://effects/isometric_shape_2d.tres")
-		$BodyCollision/CollisionShape2D.scale = Vector2(requested_size.x / 128, requested_size.y / 128)
-		$BodyCollision.position.y = abs(requested_size.y / 4)
-		$BumpCollision.queue_free()
-		
-		# Find the tiles under the collision poly and set them to a different tile
-		# (that is not passable) and looks like some sort of concrete
-		var points = []
-		var tilemap = _map.get_node("Terrain")
-		for point in $BodyCollision/CollisionShape2D.shape.points:
-			point *= $BodyCollision/CollisionShape2D.scale * 1.5
-			point -= Vector2(1,1) * $BodyCollision/CollisionShape2D.scale * 1.5
-			points.push_back(point)
-		points = subdivide_kite(points, 16)
-		
-		for tile in points:
-			var modded_tile = tile + $BodyCollision.global_position
-			tilemap.set_cell(tilemap.local_to_map(modded_tile), 0, Vector2(3,3))
-	else:	
-		var sprite_border_factor = 1.3 # Our sprites have quite a bit transparent border, so we need to shave some of it off
-		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
-		$BumpCollision/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
-		$BumpCollision/CollisionShape2D.shape.size.x = 2
-		$BumpCollision/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x / 2 + 2
-		
-		# Turret Position
-		if stats.has('turret_offset'):
-			$TurretRay.position = Vector2(stats.turret_offset.x, stats.turret_offset.y) * $BodySprite.scale
+		$BodySprite.material.set_shader_parameter("strength", 0.3)				
 	
 func subdivide_kite(corners: Array, divisions: int):
 	# corners ordered: top, right, bottom, left
@@ -771,4 +777,5 @@ func build_queue_item_remove(shortname):
 			if last_key == 0:
 				related_button.progress = null
 		production_queue.remove_at(last_key)
-		_engine.transactions.push_back({"player": player, "type": "refund", "value": _engine.get_unit_stats(shortname).production_cost})	
+		_engine.transactions.push_back({"player": player, "type": "refund", "value": _engine.get_unit_stats(shortname).production_cost})
+		

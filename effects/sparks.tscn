@@ -1,0 +1,41 @@
+[gd_scene load_steps=5 format=3 uid="uid://bh5dstux0ibud"]
+
+[ext_resource type="Script" uid="uid://cl6ewidrs64y3" path="res://effects/sparks.gd" id="1_12sba"]
+[ext_resource type="Texture2D" uid="uid://cgc24xyogv3yx" path="res://effects/spark_tiny.png" id="2_edcp3"]
+
+[sub_resource type="Curve" id="Curve_y806x"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.0810811, 0.449438), 0.0, 0.0, 0, 0, Vector2(0.232432, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_7h41p"]
+offsets = PackedFloat32Array(0, 0.226415)
+colors = PackedColorArray(1, 1, 0.0156863, 1, 1, 0, 0, 1)
+
+[node name="Node2D" type="Node2D"]
+z_index = 10
+script = ExtResource("1_12sba")
+
+[node name="CPUParticles2D" type="CPUParticles2D" parent="."]
+texture = ExtResource("2_edcp3")
+lifetime = 0.5
+explosiveness = 1.0
+randomness = 0.25
+direction = Vector2(0, -1)
+spread = 135.87
+gravity = Vector2(0, 0)
+initial_velocity_min = 97.87
+initial_velocity_max = 214.38
+angular_velocity_min = -251.65
+angular_velocity_max = 125.83
+scale_amount_min = 0.2
+scale_amount_max = 0.2
+color = Color(0.53, 0.53, 0.53, 1)
+
+[node name="CPUParticles2D2" type="CPUParticles2D" parent="."]
+amount = 1
+texture = ExtResource("2_edcp3")
+gravity = Vector2(0, 0)
+scale_amount_curve = SubResource("Curve_y806x")
+color_ramp = SubResource("Gradient_7h41p")
+
+[connection signal="finished" from="CPUParticles2D" to="." method="_on_cpu_particles_2d_finished"]

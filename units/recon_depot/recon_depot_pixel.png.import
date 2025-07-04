@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bv46xtv2w01ww"
-path="res://.godot/imported/armor_depot.png-ac687187180849c668d2f87cfb38ad48.ctex"
+uid="uid://cmxrcm5cfba5r"
+path="res://.godot/imported/recon_depot_pixel.png-f210be7beb47be7c06dae9bdf727280e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://units/buildings/armor_depot.png"
-dest_files=["res://.godot/imported/armor_depot.png-ac687187180849c668d2f87cfb38ad48.ctex"]
+source_file="res://units/recon_depot/recon_depot_pixel.png"
+dest_files=["res://.godot/imported/recon_depot_pixel.png-f210be7beb47be7c06dae9bdf727280e.ctex"]
 
 [params]
 

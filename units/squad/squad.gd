@@ -1,5 +1,5 @@
 extends Unit
-var bodies = ["SoldierOne", "SoldierTwo", "SoldierThree", "SoldierFour", "SoldierFive"]
+var bodies = ["Soldiers/SoldierOne", "Soldiers/SoldierTwo", "Soldiers/SoldierThree", "Soldiers/SoldierFour", "Soldiers/SoldierFive"]
 
 func _ready():
 	super._ready()
@@ -13,7 +13,39 @@ func initiate_body():
 	]
 	var actual_size = $BodyCollision/CollisionShape2D.shape.extents * 2
 	var required_scale = actual_size / stats.size
-	scale = required_scale
+	$Soldiers.scale = required_scale
+	
+	var radar_blip_instance = load("res://effects/radar_blip.tscn").instantiate()
+	radar_blip_instance.parent_node = self
+	_engine.get_node("MapSubViewport/Minimap").add_child(radar_blip_instance)
+	
+	var shader_material = ShaderMaterial.new()
+	shader_material.shader = load("res://enemy_unit.gdshader")
+	var stylebox_copy = $HudNode/Control/HBoxContainer/VBoxContainer/Health.get_theme_stylebox("fill").duplicate()
+	$HudNode/Control/HBoxContainer/VBoxContainer/Health.add_theme_stylebox_override("fill", stylebox_copy)
+	
+	if player == 1:
+		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.green
+	elif player == 2:	
+		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.red
+		for body in bodies:
+			get_node(body).material = shader_material
+			get_node(body).material.set_shader_parameter("tint_color", Color(1,0,0,1))
+			get_node(body).material.set_shader_parameter("strength", 0.3)
+			$HudNode/Control/HBoxContainer/VBoxContainer/Health.get_theme_stylebox("fill").bg_color = colour_schemes.red
+	elif player == 3:
+		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.red
+		for body in bodies:
+			get_node(body).material = shader_material
+			get_node(body).material.set_shader_parameter("tint_color", Color(0,1,0,1))
+			get_node(body).material.set_shader_parameter("strength", 0.3)
+			$HudNode/Control/HBoxContainer/VBoxContainer/Health.get_theme_stylebox("fill").bg_color = colour_schemes.green
+	elif player == 4:
+		radar_blip_instance.get_node("RadarIcon").modulate = colour_schemes.red
+		for body in bodies:
+			get_node(body).material = shader_material
+			get_node(body).material.set_shader_parameter("tint_color", Color(0,0,1,1))
+			$HudNode/Control/HBoxContainer/VBoxContainer/Health.get_theme_stylebox("fill").bg_color = colour_schemes.blue
 	
 func set_anims(type = "walk", play = true, soldier = null):
 	var degrees = fposmod(rad_to_deg(rotation), 360)
@@ -121,7 +153,8 @@ func conduct_fireplan(weapon, target):
 				projectile.effect = weapon.effect
 				projectile.speed = weapon.speed
 				projectile.damage = weapon.damage / weapon.volly
-				var shot_origin = global_position
+				
+				var shot_origin = get_node(bodies.pick_random()).global_position
 				if weapon.type == "turret":
 					shot_origin = $TurretRay.global_position + $TurretRay.target_position.rotated($TurretRay.global_rotation)
 					if  weapon.effect == "cannon":
@@ -134,7 +167,7 @@ func conduct_fireplan(weapon, target):
 func take_damage(damage, unit_responsible):
 	super.take_damage(damage, unit_responsible)
 	if health / stats.health * 100 <= (bodies.size() -1) * 20:
-		var dead_soldier = bodies.pop_back()
+		var dead_soldier = bodies.pop_at(bodies.find(bodies.pick_random()))
 		var dead_solider_sprite = get_node(dead_soldier)
 		dead_solider_sprite.play("hurt")
 		dead_solider_sprite.animation_finished.connect(on_dead_animation_finished.bind(dead_solider_sprite))
