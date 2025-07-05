@@ -20,6 +20,7 @@ func _ready() -> void:
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	update_cursor()
+	update_minimap()
 	update_build_options(false)
 	
 func update_build_options(force_refresh: bool = false):
@@ -143,4 +144,9 @@ func update_funds_display(actual_funds: int):
 		displayed_funds,
 		actual_funds,
 		1  # duration in seconds
-	)			
+	)
+	
+func update_minimap():
+	var screen_size = get_viewport().get_visible_rect().size / _root.get_node("Camera2D").zoom
+	_engine.get_node("MapSubViewport/VisionMarker").size = screen_size
+	_engine.get_node("MapSubViewport/VisionMarker").position = _root.get_node("Camera2D").global_position - (screen_size / 2)

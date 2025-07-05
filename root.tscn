@@ -8,4 +8,5 @@ process_mode = 3
 script = ExtResource("1_pyidc")
 
 [node name="Camera2D" type="Camera2D" parent="."]
+visibility_layer = 512
 script = ExtResource("2_pyidc")

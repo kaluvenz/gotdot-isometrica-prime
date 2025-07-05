@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://ddfm7t6vn8g3i"]
+[gd_scene load_steps=3 format=3 uid="uid://ddfm7t6vn8g3i"]
 
 [ext_resource type="Script" uid="uid://c16hslfa1x0v2" path="res://engine.gd" id="1_xrjxd"]
+[ext_resource type="Texture2D" uid="uid://b7ralt7gk3lf8" path="res://effects/selected.png" id="2_2mc4n"]
 
 [node name="Node2D" type="Node2D"]
 process_mode = 1
@@ -18,3 +19,11 @@ color = Color(0, 1, 0, 0.486275)
 [node name="MapCamera" type="Camera2D" parent="MapSubViewport"]
 
 [node name="Minimap" type="Node2D" parent="MapSubViewport"]
+
+[node name="VisionMarker" type="TextureRect" parent="MapSubViewport"]
+visibility_layer = 512
+z_index = 4096
+z_as_relative = false
+offset_right = 260.0
+offset_bottom = 260.0
+texture = ExtResource("2_2mc4n")
