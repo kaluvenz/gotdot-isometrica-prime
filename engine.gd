@@ -4,6 +4,7 @@ var game_map
 var _root
 var units = []
 const PLAYER = 1
+const SOUND_EFFECT_COOLDOWN_MS = 3000
 # Drag Selecting
 var is_dragging := false
 var drag_start = null
@@ -34,6 +35,18 @@ var global_template = {
 		"money": 0,
 }
 var transactions = []
+var global_sounds = {
+	"base_attack": preload("res://sounds/notifications/base_attack.wav"),
+	"building": preload("res://sounds/notifications/building.wav"),
+	"built": preload("res://sounds/notifications/built.wav"),
+	"complete": preload("res://sounds/notifications/complete.wav"),
+	"construction": preload("res://sounds/notifications/construction.wav"),
+	"enemy_approaching": preload("res://sounds/notifications/enemy_approaching.wav"),
+	"radar_on": preload("res://sounds/notifications/radar_on.wav"),
+}
+@export var build_shader_material: ShaderMaterial
+var sound_effects_last = {}
+
 
 
 # Called when the node enters the scene tree for the first time.
@@ -66,9 +79,10 @@ func _ready() -> void:
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	
-	process_transactions(delta)		
+	process_transactions(delta)
+	process_construction(delta)
 	
-func spawn_unit(player, pos: Vector2, shortname = null):
+func spawn_unit(player, pos: Vector2, shortname = null, rotation = null, construction_progress = 100):
 
 	if not unit_catelogue.has(shortname):
 		push_error(shortname, " does not exist")
@@ -86,7 +100,8 @@ func spawn_unit(player, pos: Vector2, shortname = null):
 	unit_instance.player = player
 	unit_instance.global_position = pos
 	unit_instance.stats = get_unit_stats(shortname)
-	unit_instance.ref = Time.get_ticks_usec()	
+	unit_instance.ref = Time.get_ticks_usec()
+	unit_instance.construction_progress = construction_progress	
 	game_map.add_child(unit_instance)
 	units.push_front(unit_instance)
 	
@@ -97,8 +112,7 @@ func _input(event):
 	if _root.interface.is_mouse_over_ui() and is_dragging == false:
 		return false
 	var camera := get_viewport().get_camera_2d()
-	var click_pos = camera.get_global_mouse_position()	
-	
+	var click_pos = camera.get_global_mouse_position()
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
 		if is_dragging:
 			drag_end = click_pos
@@ -177,8 +191,7 @@ func get_node_at_mouse(mouse_pos: Vector2):
 	query.collide_with_areas = true
 	query.collision_mask = 0x00000001
 
-	var result = get_world_2d().direct_space_state.intersect_point(query, 1)
-
+	var result = get_world_2d().direct_space_state.intersect_point(query, 1).filter(func(c): return c.get("collider").name == "BodyCollision")
 	if result.size() > 0:
 		return result[0].get("collider").get_parent()  # The actual node
 	return null	
@@ -354,4 +367,60 @@ func process_transactions(delta):
 			break
 		else:	
 			transaction = transactions.pop_front()
-		
+			
+func stamp_blueprint(shortname, constructor, build_pos, incoming_sprite):
+	var stamp_template = Area2D.new()	
+	
+	constructor.related_template = stamp_template
+	
+	var texture_size = incoming_sprite.texture.get_size()
+	var sprite_size = texture_size * incoming_sprite.scale	
+	var stamp_template_shape = CollisionShape2D.new()
+	var stamp_template_circle = CircleShape2D.new()	
+	stamp_template_circle.radius = max(sprite_size.x, sprite_size.y) / 2
+	stamp_template_shape.shape = stamp_template_circle
+	stamp_template.global_position = incoming_sprite.global_position
+	incoming_sprite.position = Vector2(0,0)
+	
+	stamp_template.add_child(incoming_sprite)
+	stamp_template.add_child(stamp_template_shape)
+	add_child(stamp_template)
+	
+	stamp_template.area_entered.connect(func(area):
+		if area.name == "BodyCollision" and area.get_parent() == constructor:
+			if globals_get(constructor.player, "money") != null and get_unit_stats(shortname).production_cost <= globals_get(constructor.player, "money"):
+				transactions.push_back({"player": constructor.player, "type": "withdrawal", "value": get_unit_stats(shortname).production_cost})
+				var new_unit = spawn_unit(constructor.player, build_pos, shortname, null, 0)
+				new_unit.play_sound("global_construction")
+			else:
+				print("Insuffient Funds")
+			remove_child(stamp_template)
+			stamp_template.queue_free()
+	)
+
+func process_construction(delta):
+	var units_under_construction = units.filter(func(unit): return unit.construction_progress < 100)
+	
+	for unit_to_construct in units_under_construction:
+		if unit_to_construct.assisters.filter(func(u): return u.stats.types.has("builder") and u.player == unit_to_construct.player).size() > 0:
+			if unit_to_construct.construction_progress == 0 or unit_to_construct.get_node("StructureSprite").material == null:
+				unit_to_construct.get_node("StructureSprite").material = build_shader_material.duplicate()
+			var build_time = unit_to_construct.stats.production_time
+			unit_to_construct.construction_progress += delta / build_time * 100
+			unit_to_construct.get_node("StructureSprite").material.set_shader_parameter("progress", unit_to_construct.construction_progress / 100)
+			unit_to_construct.get_node("StructureSprite").material.set_shader_parameter("time", Time.get_ticks_msec())
+			
+			if unit_to_construct.construction_progress >= 95 and unit_to_construct.get_node("SoundEffectMechanical").playing == false:
+				unit_to_construct.play_sound("global_built")
+			
+			if unit_to_construct.construction_progress >= 100:
+				unit_to_construct.construction_completed()
+			
+func play_sound(type):
+	if not sound_effects_last.has(type):
+		sound_effects_last.set(type, 0)
+	if global_sounds.has(type):
+		if sound_effects_last[type] < (Time.get_ticks_msec() - SOUND_EFFECT_COOLDOWN_MS):
+			sound_effects_last[type] = Time.get_ticks_msec()
+			$GlobalGameSound.stream = global_sounds[type]
+			$GlobalGameSound.play()

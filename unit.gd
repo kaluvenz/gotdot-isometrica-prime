@@ -1,16 +1,68 @@
 class_name Unit
 extends Node2D
-var _root
-var _engine
-var _map
-var _interface_game
 @export var projectile_scene: PackedScene
-var ref = "0x00000"
+@export var muzzle_flash_scene: PackedScene
+
+const MOVE_MODE_APPEND = "append"
+const MOVE_MODE_REPLACE = "replace"
+const SOUND_EFFECT_COOLDOWN_MS = 2000
+
+var _engine
+var _interface_game
+var _map
+var _root
+
+var blocked_by = []
+var blocked_maneuver = {
+	"type": null,
+	"until" : 0,
+	"point" : Vector2.ZERO
+}
+var blocked_since = null
+
+var colour_schemes = {
+	"base": Color(0, 0, 0, 1),
+	"red": Color(0.5, 0, 0, 1),
+	"green": Color(0, 0.5, 0, 1),
+	"blue": Color(0, 0, 0.5, 1)
+}
+
+var collision_bypassed_until_exit_from = null
+var compass_points = [
+	{"from": 337.5, "to": 22.5, "midpoint": 0, "animation": "north", "frame": 3},
+	{"from": 22.5, "to": 67.5, "midpoint": 45, "animation": "northeast", "frame": 4},
+	{"from": 67.5, "to": 112.5, "midpoint": 90, "animation": "east", "frame": 5},
+	{"from": 112.5, "to": 157.5, "midpoint": 135, "animation": "southeast", "frame": 6},
+	{"from": 157.5, "to": 202.5, "midpoint": 180, "animation": "south", "frame": 7},
+	{"from": 202.5, "to": 247.5, "midpoint": 235, "animation": "southwest", "frame": 0},
+	{"from": 247.5, "to": 292.5, "midpoint": 270, "animation": "west", "frame": 1},
+	{"from": 292.5, "to": 337.5, "midpoint": 315, "animation": "northwest", "frame": 2},
+]
+
+var construction_progress = 100
+var assisters = []
+var assistings = []
+var progress := 0.0
+var health := 100.0
+var is_dead := false
+var is_moving := false
+var last_attack_time = {}
 var movement_destinations = []
 var movement_navigation_points = []
 var player = 1
+var production_queue = []
+var ref = "0x00000"
+var related_template = null
+var selected := false
+var sound_effects = {
+	"selected": [],
+	"affirmative": [],
+	"arrived": [],
+	"move": [],
+	"died": [],
+}
+var sound_effects_last = {}
 var spawned_at = 0
-var collision_bypassed_until_exit_from = null
 var stats := {
 	"name": "Medium Tank",
 	"shortname": "tank_medium",
@@ -33,59 +85,10 @@ var stats := {
 	"production_cost": 800,
 	"production_time": 10,
 }
-var turret_rotation_speed = 3
-var health := 100.0
-var progress := 0.0
-var production_queue = []
-var is_moving := false
-var velocity := Vector2.ZERO
-var selected := false
 var statuses := []
 var target_current = null
-var last_attack_time = {}
-var sound_effects = {
-	"selected": [],
-	"affirmative": [],
-	"arrived": [],
-	"move": [],
-	"died": [],
-}
-var sound_effects_last = {
-	"selected": 0,
-	"affirmative": 0,
-	"arrived": 0,
-	"move": 0,
-	"died": 0,
-}
-const MOVE_MODE_APPEND = "append"
-const MOVE_MODE_REPLACE = "replace"
-const SOUND_EFFECT_COOLDOWN_MS = 2000
-var blocked_by = []
-var blocked_since = null
-var blocked_maneuver = {
-	"type": null,
-	"until" : 0,
-	"point" : Vector2.ZERO
-}
-var colour_schemes = {
-	"base": Color(0, 0, 0, 1),
-	"red": Color(0.5, 0, 0, 1),
-	"green": Color(0, 0.5, 0, 1),
-	"blue": Color(0, 0, 0.5, 1)
-	}
-var is_dead := false
-var compass_points = [
-	{"from": 337.5, "to": 22.5, "midpoint": 0, "animation": "north", "frame": 3},
-	{"from": 22.5, "to": 67.5, "midpoint": 45, "animation": "northeast", "frame": 4},
-	{"from": 67.5, "to": 112.5, "midpoint": 90, "animation": "east", "frame": 5},
-	{"from": 112.5, "to": 157.5, "midpoint": 135, "animation": "southeast", "frame": 6},
-	{"from": 157.5, "to": 202.5, "midpoint": 180, "animation": "south", "frame": 7},
-	{"from": 202.5, "to": 247.5, "midpoint": 235, "animation": "southwest", "frame": 0},
-	{"from": 247.5, "to": 292.5, "midpoint": 270, "animation": "west", "frame": 1},
-	{"from": 292.5, "to": 337.5, "midpoint": 315, "animation": "northwest", "frame": 2},
-]
-@export var muzzle_flash_scene: PackedScene
-
+var turret_rotation_speed = 3
+var velocity := Vector2.ZERO
 
 
 # Called when the node enters the scene tree for the first time.
@@ -172,6 +175,8 @@ func initiate_body():
 	$ShadowSprite.scale = requested_size / texture_size
 	
 	$HudNode/SelectedSprite.scale = requested_size / $HudNode/SelectedSprite.texture.get_size().x
+	
+	$AssistCollision/CollisionShape2D.shape.radius = max(requested_size.x, requested_size.y) / 2
 	
 		# Buildings work different than units
 	if stats.types.has("structure"):
@@ -432,11 +437,15 @@ func make_particles(delta):
 func update_hud():
 	$HudNode.rotation_degrees = 360 - rotation_degrees
 	$HudNode/Control/HBoxContainer/VBoxContainer/Health.value = health / stats.health * 100
-	if progress > 0:
+	if construction_progress > 0 and construction_progress < 100:
 		$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show()
-		$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = progress
+		$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = construction_progress
 	else:
-		$HudNode/Control/HBoxContainer/VBoxContainer/Progress.hide()	
+		if production_queue.size() > 0:
+			$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show()
+			$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = production_queue[0].progress / production_queue[0].total * 100
+		else:
+			$HudNode/Control/HBoxContainer/VBoxContainer/Progress.hide()	
 		
 	if statuses.size() > 0:
 		$HudNode/Control/HBoxContainer/Indicator.show()
@@ -597,12 +606,19 @@ func initiate_soundsystem():
 		sound_effects["died"].push_back(soundres)
 		
 func play_sound(type):
-	if sound_effects.has(type) and sound_effects[type].size() > 0:
+	if (sound_effects.has(type) and sound_effects[type].size() > 0) or type.begins_with("global_"):
+		if not sound_effects_last.has(type):
+			sound_effects_last.set(type, 0)
+		
 		if sound_effects_last[type] < Time.get_ticks_msec() - SOUND_EFFECT_COOLDOWN_MS:
 			sound_effects_last[type] = Time.get_ticks_msec()
 			if type == "move":
 				$SoundEffectMechanical.stream = sound_effects[type].pick_random()
 				$SoundEffectMechanical.play()
+			elif type.begins_with("global_"):
+				if _engine.global_sounds.has(type.substr(7)):
+					$SoundEffectMechanical.stream = _engine.global_sounds[type.substr(7)]
+					$SoundEffectMechanical.play()
 			else:
 				$SoundEffectVoice.stream = sound_effects[type].pick_random()
 				$SoundEffectVoice.play()
@@ -737,6 +753,7 @@ func work_build_queue(delta):
 			production_queue.remove_at(0)	
 			
 func work_build_complete(shortname):
+	_engine.play_sound("complete")
 	var new_unit = _engine.spawn_unit(player, global_position, shortname)
 	var deploy_location = global_position + Vector2(200, -100)
 	new_unit.collision_bypassed_until_exit_from = self
@@ -779,3 +796,46 @@ func build_queue_item_remove(shortname):
 		production_queue.remove_at(last_key)
 		_engine.transactions.push_back({"player": player, "type": "refund", "value": _engine.get_unit_stats(shortname).production_cost})
 		
+func is_complete():
+	if construction_progress == 100:
+		return true		
+	else:
+		return false
+		
+func construction_completed():
+	construction_progress = 100
+	$StructureSprite.material = null
+	$StructureShadowSprite.show()
+	
+	#var tile = main.tile_get_cell_from_global(global_position)
+	#var oil_tiles = map_node.oil_tiles.filter(func(target_tile): return target_tile.cell == tile)
+	#if oil_tiles.size() > 0 and shortname == "pumpjack":
+		#resource_amount = oil_tiles[0].amount
+
+func _on_assist_collision_area_entered(area: Area2D) -> void:
+	var interloper = area.get_parent()
+	if area.name == "AssistCollision":
+		if not assistings.has(interloper):
+			assistings.push_back(interloper)
+			
+		if not assisters.has(interloper):
+			assisters.push_back(interloper)
+			
+		if stats.types.has("builder") and interloper.construction_progress < 100:
+			$BodySprite.play()
+			$ShadowSprite.play()
+
+func _on_assist_collision_area_exited(area: Area2D) -> void:
+	var interloper = area.get_parent()
+	if area.name == "AssistCollision":
+		if assistings.has(interloper):
+			assistings.erase(interloper)
+			
+		if assisters.has(interloper):
+			assisters.erase(interloper)
+
+func _on_body_sprite_animation_looped() -> void:
+	if stats.types.has("builder"):
+		if assistings.filter(func(u): return u.player == player and u.is_complete() == false).size() == 0:
+			$BodySprite.stop()
+			$ShadowSprite.stop()	

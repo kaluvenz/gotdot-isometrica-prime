@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://b6b2x5o0e6wcn"]
+[gd_scene load_steps=19 format=3 uid="uid://b6b2x5o0e6wcn"]
 
 [ext_resource type="Script" uid="uid://cr54rlvig065h" path="res://unit.gd" id="1_btf8p"]
 [ext_resource type="PackedScene" uid="uid://cu2dkp0s1nfs2" path="res://projectile.tscn" id="2_baxm0"]
@@ -21,6 +21,9 @@ colors = PackedColorArray(0.760784, 0.698039, 0.501961, 1, 1, 1, 1, 0)
 resource_local_to_scene = true
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_baxm0"]
+resource_local_to_scene = true
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_yjdlg"]
 resource_local_to_scene = true
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5wnup"]
@@ -89,6 +92,14 @@ shape = SubResource("RectangleShape2D_3dcl6")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BumpCollision"]
 shape = SubResource("RectangleShape2D_baxm0")
 
+[node name="AssistCollision" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AssistCollision"]
+shape = SubResource("CircleShape2D_yjdlg")
+debug_color = Color(0.905882, 0.929412, 0.427451, 0.419608)
+
 [node name="TurretRay" type="RayCast2D" parent="."]
 visible = false
 z_index = 11
@@ -155,8 +166,11 @@ simplify_path = true
 simplify_epsilon = 0.1
 debug_path_custom_line_width = 1.0
 
+[connection signal="animation_looped" from="BodySprite" to="." method="_on_body_sprite_animation_looped"]
 [connection signal="area_entered" from="BumpCollision" to="." method="_on_bump_collision_area_entered"]
 [connection signal="area_exited" from="BumpCollision" to="." method="_on_bump_collision_area_exited"]
+[connection signal="area_entered" from="AssistCollision" to="." method="_on_assist_collision_area_entered"]
+[connection signal="area_exited" from="AssistCollision" to="." method="_on_assist_collision_area_exited"]
 [connection signal="path_changed" from="NavAgent" to="." method="_on_nav_agent_path_changed"]
 [connection signal="target_reached" from="NavAgent" to="." method="_on_nav_agent_target_reached"]
 [connection signal="waypoint_reached" from="NavAgent" to="." method="_on_nav_agent_waypoint_reached"]

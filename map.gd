@@ -107,3 +107,35 @@ func hide_shroud_tiles(tiles):
 		shroud_layer.set_cell(tile)
 		if is_instance_valid(_engine.get_node("MapSubViewport/Minimap/TerrainShroud")):
 			_engine.get_node("MapSubViewport/Minimap/TerrainShroud").set_cell(tile)
+			
+func tile_get_origin_coords(possy):
+	var tile_map = get_node("Terrain")	
+	var cell_coords: Vector2i = tile_map.local_to_map(possy)
+	var snapped_pos: Vector2 = tile_map.map_to_local(cell_coords) - (Vector2(tile_map.tile_set.tile_size) / 2)
+	return snapped_pos
+	
+func tile_get_global(possy):
+	var tile_map = get_node("Terrain")
+	return tile_map.to_global(possy)
+	
+func get_nodes_within(center: Vector2, size: Vector2) -> Array:
+	var space := get_viewport().get_world_2d().direct_space_state
+
+	var shape := RectangleShape2D.new()
+	shape.size = size  # Size is full width/height, not half extents
+
+	var transform := Transform2D(0, center - size / 2.0)  # Top-left corner
+	var params := PhysicsShapeQueryParameters2D.new()
+	params.shape = shape
+	params.transform = transform
+	params.collide_with_areas = true
+	params.collide_with_bodies = true
+
+	var result = space.intersect_shape(params, 64)  # max 64 results
+	var nodes := []
+
+	for item in result:		
+		var collider = item.get("collider")
+		if collider.name == "BodyCollision" and collider.get_parent().is_in_group("entities_unit"):			
+			nodes.append(collider)
+	return nodes	

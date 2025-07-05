@@ -161,3 +161,5 @@ patch_margin_right = 64
 patch_margin_bottom = 64
 axis_stretch_horizontal = 2
 axis_stretch_vertical = 2
+
+[connection signal="gui_input" from="GameUI/SidebarUI/HBoxContainer/VBoxContainer/Control/TextureRect" to="." method="_on_texture_rect_gui_input"]

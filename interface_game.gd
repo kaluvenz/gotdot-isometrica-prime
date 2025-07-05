@@ -8,6 +8,12 @@ var display_build_options_for = null
 @onready var tween := create_tween()
 @onready var money_label := $GameUI/SidebarUI/HBoxContainer/VBoxContainer/RichTextLabel
 var displayed_funds := 0
+var	placement_mode = false
+var	placement_unit_shortname = null
+var	placement_unit_constructor = null
+var	placement_sprite = null
+var placement_blocked = null
+var placement_position = Vector2(0,0)
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -22,6 +28,7 @@ func _process(delta: float) -> void:
 	update_cursor()
 	update_minimap()
 	update_build_options(false)
+	draw_placement()
 	
 func update_build_options(force_refresh: bool = false):
 	var selected_builders = _engine.units.filter(func(u): return u.player == _engine.PLAYER and u.selected == true and u.is_builder() == true)
@@ -123,15 +130,47 @@ func _input(event):
 				_root.pause()
 		else:
 			for deselect_unit in _engine.units.filter(func(u): return u.player == _engine.PLAYER and u.selected):
-				deselect_unit.selected = false		
+				deselect_unit.selected = false	
+		if placement_mode == true:
+			clear_placement()					
 			
+		get_viewport().set_input_as_handled()
+		
+	if placement_mode == true and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
+		get_viewport().set_input_as_handled()			
+		
+	if placement_mode == true and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():		
+		if placement_blocked == false:		
+			var camera := get_viewport().get_camera_2d()
+			var mouse_pos = camera.get_global_mouse_position()
+			_engine.stamp_blueprint(placement_unit_shortname, placement_unit_constructor, placement_position, placement_sprite.duplicate())
+			placement_mode = false
+			placement_unit_shortname = null
+			placement_unit_constructor = null
+			placement_position = Vector2(0,0)
+			_map.remove_child(placement_sprite)
+			placement_sprite = null
+			get_viewport().set_input_as_handled()
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		else:
+			print("Blocked")
+			get_viewport().set_input_as_handled()
+	elif placement_mode == true and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
+		clear_placement
 		get_viewport().set_input_as_handled()
 		
 func _on_production_button_input(event, button):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
-		button.production_unit.build_queue_item_add(button.production_choice, button)
+		if _engine.unit_catelogue[button.production_choice].types.has("structure"):
+			start_build_template(button.production_choice, button.production_unit)
+		else:	
+			button.production_unit.build_queue_item_add(button.production_choice, button)
+			_engine.play_sound("building")
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
-		button.production_unit.build_queue_item_remove(button.production_choice)
+		if _engine.unit_catelogue[button.production_choice].types.has("structure"):
+			pass
+		else:
+			button.production_unit.build_queue_item_remove(button.production_choice)
 		
 func update_funds_display(actual_funds: int):
 	tween.kill()  # Cancel any running tween
@@ -150,3 +189,59 @@ func update_minimap():
 	var screen_size = get_viewport().get_visible_rect().size / _root.get_node("Camera2D").zoom
 	_engine.get_node("MapSubViewport/VisionMarker").size = screen_size
 	_engine.get_node("MapSubViewport/VisionMarker").position = _root.get_node("Camera2D").global_position - (screen_size / 2)
+
+
+func _on_texture_rect_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:		
+		var minimap_size = $GameUI/SidebarUI/HBoxContainer/VBoxContainer/Control/TextureRect.size
+		var minimap_viewport = _engine.get_node("MapSubViewport")
+		var click_position = event.position
+		var playable_area = _map.playable_area
+		var destination_point = ((playable_area / minimap_size) * click_position) - (playable_area / 2)
+		destination_point *= 0.8 # Size difference correction offset
+		_root.get_node("Camera2D").position = destination_point
+		
+func start_build_template(unit_shortname, unit_construction):
+	if unit_construction.related_template != null:
+		unit_construction.remove_child(unit_construction.related_template)
+		unit_construction.related_template.queue_free()
+	placement_mode = true
+	placement_unit_shortname = unit_shortname
+	placement_unit_constructor = unit_construction
+	placement_sprite = null
+	
+func draw_placement():
+	if placement_mode == true:
+		var placement_unit_data = _engine.unit_catelogue[placement_unit_shortname]
+		
+		if placement_sprite == null:
+			placement_sprite = Sprite2D.new()
+			placement_sprite.texture = placement_unit_data.spriteframe.duplicate()
+			var texture_size = placement_sprite.texture.get_size()
+			var dimension_scale = texture_size.x / texture_size.y
+			var requested_size = Vector2(placement_unit_data.size, placement_unit_data.size / dimension_scale)
+			placement_sprite.scale =  requested_size / texture_size
+			placement_sprite.modulate = Color(0, 1, 0, 0.5)
+			placement_sprite.z_index = 6
+			_map.add_child(placement_sprite)
+		
+		var mouse_pos = get_viewport().get_camera_2d().get_global_mouse_position()
+		placement_position = _map.tile_get_origin_coords(mouse_pos)
+		var sprite_size = placement_sprite.texture.get_size() * placement_sprite.scale		
+		placement_sprite.global_position = _map.tile_get_global(placement_position)
+		
+		if _map.get_nodes_within(placement_position, sprite_size).size() > 0:
+			placement_blocked = true
+			placement_sprite.modulate = Color(1, 0, 0, 0.5)
+		else:
+			placement_blocked = false
+			placement_sprite.modulate = Color(0, 1, 0, 0.5)
+			
+func clear_placement():
+	placement_mode = false
+	placement_unit_shortname = null
+	placement_unit_constructor = null
+	_map.remove_child(placement_sprite)
+	placement_sprite = null
+	get_viewport().set_input_as_handled()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)

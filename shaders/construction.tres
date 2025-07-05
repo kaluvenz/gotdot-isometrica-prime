@@ -1,0 +1,7 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3 uid="uid://d0dr4grxqbt0a"]
+
+[ext_resource type="Shader" uid="uid://bmux2eh2gq4wx" path="res://shaders/construction.gdshader" id="1_y8xuk"]
+
+[resource]
+shader = ExtResource("1_y8xuk")
+shader_parameter/progress = 0.0
