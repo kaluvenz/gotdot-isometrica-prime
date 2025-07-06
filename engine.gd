@@ -103,6 +103,7 @@ func spawn_unit(player, pos: Vector2, shortname = null, rotation = null, constru
 	unit_instance.ref = Time.get_ticks_usec()
 	unit_instance.construction_progress = construction_progress	
 	game_map.add_child(unit_instance)
+	unit_instance.update_facing()
 	units.push_front(unit_instance)
 	
 	return unit_instance
@@ -144,16 +145,21 @@ func _input(event):
 			var node = get_node_at_mouse(click_pos)
 			if node != null and node.is_in_group("entities_unit"):
 				if node.player == PLAYER:
-					if Input.is_key_pressed(KEY_SHIFT):
-						if node.selected == true:
-							node.selected = false
-						else:
-							node.selected = true	
+					var builder_units_selected = units.filter(func(u): return u.player == PLAYER and u.selected == true and u.stats.types.has("builder"))
+					if node.is_complete() == false and builder_units_selected.size() > 0:
+						for builder_unit in builder_units_selected:
+							builder_unit.move_to_build(node)
 					else:	
-						for deselect_unit in units.filter(func(u): return u.selected and u.player == PLAYER):
-							deselect_unit.selected = false
-						node.selected = true
-						node.play_sound("selected")				
+						if Input.is_key_pressed(KEY_SHIFT):
+							if node.selected == true:
+								node.selected = false
+							else:
+								node.selected = true	
+						else:	
+							for deselect_unit in units.filter(func(u): return u.selected and u.player == PLAYER):
+								deselect_unit.selected = false
+							node.selected = true
+							node.play_sound("selected")
 				else:
 					for selected_unit in units.filter(func(u): return u.player == PLAYER and u.selected == true):
 						# Attack is simple, clear move orders and then set a new target.
@@ -201,22 +207,25 @@ func get_node_at_mouse(mouse_pos: Vector2):
 #		mu.move_to_point(point, mode)
 
 func move_units(selected_units, point, mode):
-	var formation_positions = build_formation_grid(point, selected_units)
-	var arrival_times = get_arrival_times(selected_units, point)
+	if selected_units.size() == 1:
+		selected_units[0].move_to_point(point, mode)
+	elif selected_units.size() > 1:	
+		var formation_positions = build_formation_grid(point, selected_units)
+		var arrival_times = get_arrival_times(selected_units, point)
 
-	var units_with_times = []
-	for i in range(selected_units.size()):
-		units_with_times.append({
-			"unit": selected_units[i],
-			"time": arrival_times[i]
-		})
+		var units_with_times = []
+		for i in range(selected_units.size()):
+			units_with_times.append({
+				"unit": selected_units[i],
+				"time": arrival_times[i]
+			})
 
-	units_with_times.sort_custom(func(a, b): return -1 if a["time"] < b["time"] else (1 if a["time"] > b["time"] else 0))
+		units_with_times.sort_custom(func(a, b): return -1 if a["time"] < b["time"] else (1 if a["time"] > b["time"] else 0))
 
-	for i in range(units_with_times.size()):
-		var mu = units_with_times[i]["unit"]
-		var target_pos = formation_positions[i]
-		mu.move_to_point(target_pos, mode)
+		for i in range(units_with_times.size()):
+			var mu = units_with_times[i]["unit"]
+			var target_pos = formation_positions[i]
+			mu.move_to_point(target_pos, mode)
 
 func get_unit_size(unit) -> Vector2:
 	var collision_shape = unit.get_node("BodyCollision/CollisionShape2D")
@@ -381,21 +390,26 @@ func stamp_blueprint(shortname, constructor, build_pos, incoming_sprite):
 	stamp_template_shape.shape = stamp_template_circle
 	stamp_template.global_position = incoming_sprite.global_position
 	incoming_sprite.position = Vector2(0,0)
+	incoming_sprite.modulate = Color(1,1,1,0.5)
 	
 	stamp_template.add_child(incoming_sprite)
 	stamp_template.add_child(stamp_template_shape)
 	add_child(stamp_template)
+	constructor.move_to_build(stamp_template)
 	
 	stamp_template.area_entered.connect(func(area):
 		if area.name == "BodyCollision" and area.get_parent() == constructor:
-			if globals_get(constructor.player, "money") != null and get_unit_stats(shortname).production_cost <= globals_get(constructor.player, "money"):
-				transactions.push_back({"player": constructor.player, "type": "withdrawal", "value": get_unit_stats(shortname).production_cost})
-				var new_unit = spawn_unit(constructor.player, build_pos, shortname, null, 0)
-				new_unit.play_sound("global_construction")
-			else:
-				print("Insuffient Funds")
-			remove_child(stamp_template)
-			stamp_template.queue_free()
+			if constructor.build_target == stamp_template:
+				if globals_get(constructor.player, "money") != null and get_unit_stats(shortname).production_cost <= globals_get(constructor.player, "money"):
+					transactions.push_back({"player": constructor.player, "type": "withdrawal", "value": get_unit_stats(shortname).production_cost})
+					var new_unit = spawn_unit(constructor.player, build_pos, shortname, null, 0)
+					new_unit.play_sound("global_construction")
+					constructor.build_target = new_unit
+					constructor.clear_moves()
+				else:
+					print("Insuffient Funds")
+				remove_child(stamp_template)
+				stamp_template.queue_free()
 	)
 
 func process_construction(delta):
@@ -415,6 +429,7 @@ func process_construction(delta):
 			
 			if unit_to_construct.construction_progress >= 100:
 				unit_to_construct.construction_completed()
+				get_tree().get_nodes_in_group("nodes_interface_game")[0].update_build_options(true)
 			
 func play_sound(type):
 	if not sound_effects_last.has(type):

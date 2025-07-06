@@ -19,6 +19,7 @@ var blocked_maneuver = {
 	"point" : Vector2.ZERO
 }
 var blocked_since = null
+var build_target = null
 
 var colour_schemes = {
 	"base": Color(0, 0, 0, 1),
@@ -119,6 +120,7 @@ func _ready() -> void:
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
+	calculate_statuses()
 	update_hud()
 	
 	if target_current != null and (not is_instance_valid(target_current) or target_current.is_dead == true):
@@ -193,16 +195,17 @@ func initiate_body():
 		var points = []
 		var tilemap = _map.get_node("Terrain")
 		for point in $BodyCollision/CollisionShape2D.shape.points:
-			point *= $BodyCollision/CollisionShape2D.scale
+			point *= $BodyCollision/CollisionShape2D.scale * 1.2
 			point -= Vector2(1,1) * $BodyCollision/CollisionShape2D.scale
 			points.push_back(point)
 		points = subdivide_kite(points, 5)
 		
 		for tile in points:	
 			var modded_tile = tile + $BodyCollision.global_position
+			#_root._debug_draw(modded_tile)
 			tilemap.set_cell(tilemap.local_to_map(modded_tile), 0, Vector2(3,3))
 	else:	
-		var sprite_border_factor = 1.3 # Our sprites have quite a bit transparent border, so we need to shave some of it off
+		var sprite_border_factor = 2 # Our sprites have quite a bit transparent border, so we need to shave some of it off
 		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
 		$BumpCollision/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
 		$BumpCollision/CollisionShape2D.shape.size.x = 2
@@ -282,7 +285,7 @@ func update_facing():
 		var new_turret_position = $TurretRay.position
 		var original_position = Vector2(stats.turret_offset.x, stats.turret_offset.y) * $BodySprite.scale
 		$TurretRay.position = original_position.rotated(deg_to_rad(inverted_deg))
-	
+
 	for point in compass_points:
 		if point.from > point.to:
 			if deg >= point.from or deg < point.to:
@@ -306,8 +309,8 @@ func update_facing():
 		facing_offset = -abs(deg - facing_midpoint)
 	
 	# Facing tweak fix
-	$BodySprite.rotation_degrees += facing_offset / 2
-	$ShadowSprite.rotation_degrees += facing_offset / 2		
+	#$BodySprite.rotation_degrees += facing_offset / 2
+	#$ShadowSprite.rotation_degrees += facing_offset / 2		
 		
 	if $BodySprite.animation != animation_frame:
 		$BodySprite.animation = animation_frame
@@ -319,8 +322,32 @@ func clear_moves():
 	is_moving = false
 	movement_navigation_points.clear()
 	movement_destinations.clear()
-				
+
+func move_to_build(target):
+	
+	build_target = target
+	
+	if target is Area2D:	
+		movement_navigation_points.clear()
+		movement_destinations.clear()
+		movement_destinations.push_front(target.global_position)		
+	elif target.is_in_group("entities_unit"):	
+		movement_navigation_points.clear()
+		movement_destinations.clear()
+		movement_destinations.push_front(target.global_position)		
+	
+	# If we have multiple units selected, we only play these sounds if we are the first unit of each type
+	var matching_type_units = _engine.units.filter(func(u): return u.player == player and u.selected == true and u.stats.shortname == stats.shortname)	
+	if matching_type_units.size() > 0 and matching_type_units[0] == self:
+		play_sound("affirmative")
+		play_sound("move")	
+
 func move_to_point(point, mode):
+	
+	if related_template != null:
+		remove_child(related_template)
+		related_template.queue_free()
+	
 	if mode == MOVE_MODE_APPEND:
 		movement_destinations.push_back(point)
 	elif mode == MOVE_MODE_REPLACE:
@@ -336,25 +363,31 @@ func move_to_point(point, mode):
 				
 func fix_blocked(delta: float):
 	if blocked_maneuver.type == null and blocked_since != null:
-		if blocked_since < Time.get_ticks_msec() - 5000:
-			#print("Blocked for 5s - cancelling move")
+		if blocked_since < Time.get_ticks_msec() - 8000:
+			print("Blocked for 8s - cancelling move")
 			movement_navigation_points.clear()
 			movement_destinations.clear()
 			$NavAgent.target_position = global_position
 			is_moving = false
-			pass			
-		elif blocked_since < Time.get_ticks_msec() - 3000:
+			pass
+		elif blocked_since < Time.get_ticks_msec() - 5000 and movement_navigation_points.size() > 0:
+			blocked_maneuver.type = "unblock_method_3"
+			blocked_maneuver.point = movement_navigation_points[0]
+			blocked_maneuver.until = Time.get_ticks_msec() + 3000
+			print("Blocked for 5s - attempting unblock method 3")
+			pass		
+		elif blocked_since < Time.get_ticks_msec() - 3000 or (blocked_since < Time.get_ticks_msec() - 1000 and blocked_by.filter(func(u): return u.stats.types.has("structure")).size() > 0):
 			var left_offset = Vector2.RIGHT.rotated(rotation + PI / 2) * 50
 			var left_point = global_position + left_offset
 			blocked_maneuver.type = "unblock_method_2"
 			blocked_maneuver.point = left_point
 			blocked_maneuver.until = Time.get_ticks_msec() + 2000
-			#print("Blocked for 4s - attempting unblock method 2")
+			print("Blocked for 3s - attempting unblock method 2")
 			pass
 		elif blocked_since < Time.get_ticks_msec() - 1000:		
 			blocked_maneuver.type = "unblock_method_1"
 			blocked_maneuver.until = Time.get_ticks_msec() + 2000
-			#print("Blocked for 1s - attempting unblock method 1")
+			print("Blocked for 1s - attempting unblock method 1")
 			pass
 		else:		
 			pass			
@@ -365,7 +398,9 @@ func fix_blocked(delta: float):
 			if blocked_maneuver.type == "unblock_method_1":
 				unblock_method_1(delta)
 			elif blocked_maneuver.type == "unblock_method_2":
-				unblock_method_2(delta)					
+				unblock_method_2(delta)
+			elif blocked_maneuver.type == "unblock_method_3":
+				unblock_method_3(delta)								
 				
 func move_unit(delta: float) -> void:
 	if blocked_by.size() > 0:
@@ -434,6 +469,15 @@ func make_particles(delta):
 		$BodySprite.position.y = 0
 		$DustParticles.emitting = false
 		
+func calculate_statuses():
+	if stats.types.has("builder"):
+		if assistings.filter(func(u): return u.player == player and u.is_complete() == false).size() > 0:
+			if not statuses.has("building"):
+				statuses.push_back("building")
+		else:
+			if statuses.has("building"):
+				statuses.erase("building")		
+		
 func update_hud():
 	$HudNode.rotation_degrees = 360 - rotation_degrees
 	$HudNode/Control/HBoxContainer/VBoxContainer/Health.value = health / stats.health * 100
@@ -447,7 +491,7 @@ func update_hud():
 		else:
 			$HudNode/Control/HBoxContainer/VBoxContainer/Progress.hide()	
 		
-	if statuses.size() > 0:
+	if selected and statuses.size() > 0:
 		$HudNode/Control/HBoxContainer/Indicator.show()
 	else:
 		$HudNode/Control/HBoxContainer/Indicator.hide()
@@ -690,6 +734,10 @@ func unblock_method_2(delta: float) -> void:
 	var angle_diff = wrapf(target_angle - rotation, -PI, PI)
 	rotation += clamp(angle_diff, -max_step, max_step)
 	update_facing()
+	
+func unblock_method_3(delta: float) -> void:	
+	global_position = (global_position - blocked_maneuver.point) * delta
+	update_facing()
 
 func take_damage(damage, unit_responsible):
 	health -= damage	
@@ -820,6 +868,9 @@ func _on_assist_collision_area_entered(area: Area2D) -> void:
 			
 		if not assisters.has(interloper):
 			assisters.push_back(interloper)
+			
+		if stats.types.has("builder") and build_target == interloper:
+			clear_moves()
 			
 		if stats.types.has("builder") and interloper.construction_progress < 100:
 			$BodySprite.play()

@@ -5,7 +5,7 @@
 	"spriteframe_animated": null,
 	"icon": "res://units/radar/radar_pixel.png",
 	"types": ["structure", "immobile"],
-	"size": 400,
+	"size": 384,
 	"movement_speed": 0,
 	"movement_turn_rate": 0,
 	"health": 1200,

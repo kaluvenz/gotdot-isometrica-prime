@@ -5,7 +5,7 @@
 	"spriteframe_animated": null,
 	"icon": "res://units/pumpjack/pumpjack_pixel.png",
 	"types": ["structure", "immobile"],
-	"size": 200,
+	"size": 256,
 	"movement_speed": 0,
 	"movement_turn_rate": 0,
 	"health": 1000,

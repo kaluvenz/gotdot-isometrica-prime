@@ -3,7 +3,7 @@ var _root
 var _engine
 var _map
 var current_cursor
-var valid_cursors = ["move", "attack", "select"]
+var valid_cursors = ["move", "attack", "select", "repair"]
 var display_build_options_for = null
 @onready var tween := create_tween()
 @onready var money_label := $GameUI/SidebarUI/HBoxContainer/VBoxContainer/RichTextLabel
@@ -54,7 +54,7 @@ func construct_build_options(builder, force_refresh: bool = false):
 				# Initalise our own configuration
 				button.init(builder, production_option)
 				button.custom_minimum_size.y = $GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/GridContainer.size.x / $GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/GridContainer.columns
-				if _engine.globals_get(builder.player, "money") != null and _engine.get_unit_stats(production_option).production_cost <= _engine.globals_get(builder.player, "money"):
+				if builder.is_complete() and _engine.globals_get(builder.player, "money") != null and _engine.get_unit_stats(production_option).production_cost <= _engine.globals_get(builder.player, "money"):
 					button.disabled = false
 				else:
 					button.disabled = true	
@@ -80,7 +80,10 @@ func update_cursor():
 		specify_mouse_cursor("default") 
 	else:	
 		if _engine.units.filter(func(u): return u.player == _engine.PLAYER and u.selected == true).size() > 0:
-			if mouse_node != null and mouse_node.player != _engine.PLAYER:
+			var builder_units_selected = _engine.units.filter(func(u): return u.player == _engine.PLAYER and u.selected == true and u.stats.types.has("builder"))
+			if mouse_node != null and mouse_node.is_complete() == false and builder_units_selected.size() > 0:
+				specify_mouse_cursor("repair")
+			elif mouse_node != null and mouse_node.player != _engine.PLAYER:
 				specify_mouse_cursor("attack")
 			elif mouse_node != null and mouse_node.player == _engine.PLAYER:
 				specify_mouse_cursor("select")
@@ -112,6 +115,8 @@ func specify_mouse_cursor(mode: String):
 				tex  = load("res://cursors/default_attack.png")
 			elif mode == "select":
 				tex  = load("res://cursors/default_select.png")
+			elif mode == "repair":
+				tex  = load("res://cursors/repair.png")
 				
 			if mode == "build":
 				Input.set_mouse_mode(Input.MOUSE_MODE_MAX)
@@ -156,16 +161,17 @@ func _input(event):
 			print("Blocked")
 			get_viewport().set_input_as_handled()
 	elif placement_mode == true and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
-		clear_placement
+		clear_placement()
 		get_viewport().set_input_as_handled()
 		
 func _on_production_button_input(event, button):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
-		if _engine.unit_catelogue[button.production_choice].types.has("structure"):
-			start_build_template(button.production_choice, button.production_unit)
-		else:	
-			button.production_unit.build_queue_item_add(button.production_choice, button)
-			_engine.play_sound("building")
+		if button.production_unit.is_complete():
+			if _engine.unit_catelogue[button.production_choice].types.has("structure"):
+				start_build_template(button.production_choice, button.production_unit)
+			else:	
+				button.production_unit.build_queue_item_add(button.production_choice, button)
+				_engine.play_sound("building")
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
 		if _engine.unit_catelogue[button.production_choice].types.has("structure"):
 			pass

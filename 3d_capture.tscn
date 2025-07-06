@@ -14,6 +14,11 @@ script = ExtResource("1_vryw1")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(-0.325504, 0.55688, -0.764154, 0.214962, 0.830588, 0.513727, 0.920781, 0.0029559, -0.390068, -34.4534, 24.2764, -16.5207)
+visible = false
+
+[node name="DirectionalLight3D3" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-4.37114e-08, 1, 4.37114e-08, 0, -4.37114e-08, 1, 1, 4.37114e-08, 1.91069e-15, 0, 24.276, 0)
+light_energy = 3.951
 
 [node name="Camera3D" type="Camera3D" parent="."]
 transform = Transform3D(0.707107, -0.353553, 0.612373, 0, 0.866026, 0.499999, -0.707107, -0.353553, 0.612373, 6, 6, 5.876)
@@ -28,9 +33,11 @@ environment = SubResource("Environment_vryw1")
 transform = Transform3D(-0.65, 0, -5.68248e-08, 0, 0.65, 0, 5.68248e-08, 0, -0.65, 0, -0.206945, 0)
 
 [node name="Sketchfab_Scene" parent="Node3D" instance=ExtResource("2_vryw1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.20762e-07, 0, -1.38135)
 
 [node name="DirectionalLight3D2" type="DirectionalLight3D" parent="."]
-transform = Transform3D(-0.36278, 0, 0.931875, 0, 1, 0, -0.931875, 0, -0.36278, 25.5219, 0, -10.2104)
-light_energy = 0.1
+transform = Transform3D(0.669001, 0, 0.743262, 0, 1, 0, -0.743262, 0, 0.669001, 8.82111, 0, 2.57867)
+visible = false
+light_energy = 0.223
 
 [node name="Timer" type="Timer" parent="."]

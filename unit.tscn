@@ -57,7 +57,7 @@ texture = ExtResource("3_of1k5")
 [node name="BodySprite" type="AnimatedSprite2D" parent="."]
 z_index = 3
 sprite_frames = ExtResource("5_yjdlg")
-animation = &"face_east-northeast"
+animation = &"face_south-southwest"
 
 [node name="ShadowSprite" type="AnimatedSprite2D" parent="."]
 modulate = Color(0, 0, 0, 0.470588)
