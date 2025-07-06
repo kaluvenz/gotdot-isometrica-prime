@@ -14,6 +14,8 @@ var fog_vision = 1280
 var fog_update_timer := 0.0
 var fog_update_interval := 0.033  # seconds
 var shroud_layer
+var _area_detector = null
+var _area_detector_last_call = 0
 
 
 # Called when the node enters the scene tree for the first time.
@@ -61,6 +63,11 @@ func _process(delta: float) -> void:
 		for unit in _engine.units.filter(func (u): return u.player == _engine.PLAYER):
 			hide_shroud_tiles(get_tiles_in_radius_scaled($Terrain.local_to_map(unit.global_position), 6))
 		fog_update_timer = 0.0
+		
+	# Free up our area detector if it's not been used for a couple of seconds	
+	if _area_detector != null and _area_detector_last_call < Time.get_ticks_msec() - 2000:
+		_area_detector.queue_free()
+		_area_detector = null
 	
 func create_fog_of_war_sprite():
 	fog_mask_image = Image.create(playable_area.x / mask_factor, playable_area.y / mask_factor, false, Image.FORMAT_RGBA8)
@@ -118,24 +125,30 @@ func tile_get_global(possy):
 	var tile_map = get_node("Terrain")
 	return tile_map.to_global(possy)
 	
-func get_nodes_within(center: Vector2, size: Vector2) -> Array:
-	var space := get_viewport().get_world_2d().direct_space_state
-
-	var shape := RectangleShape2D.new()
-	shape.size = size  # Size is full width/height, not half extents
-
-	var transform := Transform2D(0, center - size / 2.0)  # Top-left corner
-	var params := PhysicsShapeQueryParameters2D.new()
-	params.shape = shape
-	params.transform = transform
-	params.collide_with_areas = true
-	params.collide_with_bodies = true
-
-	var result = space.intersect_shape(params, 64)  # max 64 results
-	var nodes := []
-
-	for item in result:		
-		var collider = item.get("collider")
-		if collider.name == "BodyCollision" and collider.get_parent().is_in_group("entities_unit"):			
-			nodes.append(collider)
-	return nodes	
+func get_nodes_within(center: Vector2, size: Vector2):
+	_area_detector_last_call = Time.get_ticks_msec()
+	if _area_detector == null:		
+		_area_detector = Area2D.new()
+		var shape = CollisionShape2D.new()
+		shape.name = "NodesWithinShape"
+		var rect_shape = RectangleShape2D.new()
+		rect_shape.extents = size / 2.0
+		shape.shape = rect_shape
+		_area_detector.add_child(shape)
+		_area_detector.global_position = center
+		_area_detector.collision_layer = 1
+		_area_detector.collision_mask = 1  # Set this to match the units you want to detect
+		_area_detector.monitoring = true
+		_area_detector.monitorable = false
+		add_child(_area_detector)
+	else:
+		_area_detector.get_node("NodesWithinShape").shape.extents = size / 2.0
+		_area_detector.global_position = center
+		
+	var overlaps = _area_detector.get_overlapping_areas()	
+	var bodies = []
+	for overlap in overlaps:
+		if overlap.name == "BodyCollision" and overlap.get_parent().is_in_group("entities_unit"):
+			bodies.push_back(overlap.get_parent())
+	return bodies	
+	

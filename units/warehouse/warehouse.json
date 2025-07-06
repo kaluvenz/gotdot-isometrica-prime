@@ -1,9 +1,9 @@
 {
 	"name": "Supply Depot",
 	"shortname": "warehouse",
-	"spriteframe": "res://units/warehouse/warehouse_pixel.png",
+	"spriteframe": "res://units/warehouse/warehouse_pixel_bare.png",
 	"spriteframe_animated": null,
-	"icon": "res://units/warehouse/warehouse_pixel.png",
+	"icon": "res://units/warehouse/warehouse_pixel_bare.png",
 	"types": ["structure", "immobile", "production"],
 	"size": 256,
 	"movement_speed": 0,

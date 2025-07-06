@@ -417,10 +417,14 @@ func process_construction(delta):
 	
 	for unit_to_construct in units_under_construction:
 		if unit_to_construct.assisters.filter(func(u): return u.stats.types.has("builder") and u.player == unit_to_construct.player).size() > 0:
-			if unit_to_construct.construction_progress == 0 or unit_to_construct.get_node("StructureSprite").material == null:
+			if unit_to_construct.construction_progress == 0 or unit_to_construct.get_node("StructureSprite").material == null or unit_to_construct.get_node("BodySprite").material == null:
+				unit_to_construct.get_node("BodySprite").material = build_shader_material.duplicate()
 				unit_to_construct.get_node("StructureSprite").material = build_shader_material.duplicate()
+				
 			var build_time = unit_to_construct.stats.production_time
 			unit_to_construct.construction_progress += delta / build_time * 100
+			unit_to_construct.get_node("BodySprite").material.set_shader_parameter("progress", unit_to_construct.construction_progress / 100)
+			unit_to_construct.get_node("BodySprite").material.set_shader_parameter("time", Time.get_ticks_msec())			
 			unit_to_construct.get_node("StructureSprite").material.set_shader_parameter("progress", unit_to_construct.construction_progress / 100)
 			unit_to_construct.get_node("StructureSprite").material.set_shader_parameter("time", Time.get_ticks_msec())
 			

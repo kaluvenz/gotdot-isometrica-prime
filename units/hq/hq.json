@@ -2,7 +2,7 @@
 	"name": "Command HQ",
 	"shortname": "hq",
 	"spriteframe": "res://units/hq/hq_pixel.png",
-	"spriteframe_animated": null,
+	"spriteframe_animated": "res://units/hq/hq.tres",
 	"icon": "res://units/hq/hq_pixel.png",
 	"types": ["structure", "immobile", "production"],
 	"size": 512,

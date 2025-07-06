@@ -9,7 +9,7 @@ void fragment() {
     // Hide pixels *above* progress line, show pixels below progress
     if (flipped_y > progress) {
         // Keep color but set alpha to 50%
-        COLOR = vec4(tex_color.rgb, tex_color.a * 0.2);
+        COLOR = vec4(tex_color.rgb, tex_color.a * 0.3);
     } else {
         COLOR = tex_color;
     }

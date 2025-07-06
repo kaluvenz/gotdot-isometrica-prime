@@ -1,9 +1,9 @@
 {
 	"name": "Recon Depot",
 	"shortname": "recon_depot",
-	"spriteframe": "res://units/recon_depot/recon_depot_pixel.png",
+	"spriteframe": "res://units/recon_depot/recon_depot_pixel_bare.png",
 	"spriteframe_animated": null,
-	"icon": "res://units/recon_depot/recon_depot_pixel.png",
+	"icon": "res://units/recon_depot/recon_depot_pixel_bare.png",
 	"types": ["structure", "immobile", "production"],
 	"size": 512,
 	"movement_speed": 0,

@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://cw54w6651g2xs" path="res://effects/muzzle_flash.tscn" id="3_yjdlg"]
 [ext_resource type="SpriteFrames" uid="uid://dyjirv55hm7mt" path="res://units/ifv/ifv.tres" id="4_yjdlg"]
 [ext_resource type="Texture2D" uid="uid://cbfws73gx0ffa" path="res://icons/repair.png" id="5_1sk4h"]
-[ext_resource type="SpriteFrames" uid="uid://d2y8itdf1yayt" path="res://units/constructor/constructor_sprite.tres" id="5_yjdlg"]
+[ext_resource type="SpriteFrames" uid="uid://dxsydhq0jew5u" path="res://units/hq/hq.tres" id="5_yjdlg"]
 
 [sub_resource type="Curve" id="Curve_davkp"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.443182, 1), 0.0, 0.0, 0, 0, Vector2(0.99998, 1), 0.0, 0.0, 0, 0, Vector2(0.99999, 1), 0.0, 0.0, 0, 0]
@@ -51,20 +51,20 @@ texture = ExtResource("3_of1k5")
 [node name="StructureShadowSprite" type="Sprite2D" parent="."]
 visible = false
 modulate = Color(0, 0, 0, 0.470588)
-position = Vector2(5, 3)
+position = Vector2(5, -5)
 texture = ExtResource("3_of1k5")
 
 [node name="BodySprite" type="AnimatedSprite2D" parent="."]
 z_index = 3
 sprite_frames = ExtResource("5_yjdlg")
-animation = &"face_south-southwest"
+animation = &"idle"
 
 [node name="ShadowSprite" type="AnimatedSprite2D" parent="."]
 modulate = Color(0, 0, 0, 0.470588)
 z_index = 2
 sprite_frames = ExtResource("4_yjdlg")
 animation = &"face_east"
-offset = Vector2(-5, 10)
+offset = Vector2(5, -5)
 
 [node name="DustParticles" type="CPUParticles2D" parent="."]
 z_index = 1

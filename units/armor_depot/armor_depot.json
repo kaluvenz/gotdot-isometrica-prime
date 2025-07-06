@@ -1,9 +1,9 @@
 {
 	"name": "Armor Depot",
 	"shortname": "armor_depot",
-	"spriteframe": "res://units/armor_depot/armor_depot_pixel.png",
+	"spriteframe": "res://units/armor_depot/armor_depot_pixel_bare.png",
 	"spriteframe_animated": null,
-	"icon": "res://units/armor_depot/armor_depot_pixel.png",
+	"icon": "res://units/armor_depot/armor_depot_pixel_bare.png",
 	"types": ["structure", "immobile", "production"],
 	"size": 512,
 	"movement_speed": 0,

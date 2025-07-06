@@ -155,18 +155,32 @@ func initiate_body():
 		texture_size = $StructureSprite.texture.get_size()
 		$StructureSprite.show()
 		$StructureShadowSprite.texture = stats.spriteframe.duplicate()
-		$StructureShadowSprite.show()
-		$StructureShadowSprite.hide()
+		#$StructureShadowSprite.show()
 		$BodySprite.hide()
 		$ShadowSprite.hide()
+		
+		if is_complete() != true:
+			$StructureShadowSprite.hide()		
 	else:
-		texture_size = $BodySprite.sprite_frames.get_frame_texture("face_south", 0).get_size()
+		var first_animation_name = $BodySprite.sprite_frames.get_animation_names()[0]
+		texture_size = $BodySprite.sprite_frames.get_frame_texture(first_animation_name, 0).get_size()
 		$BodySprite.sprite_frames = stats.spriteframe_animated.duplicate()
 		$ShadowSprite.sprite_frames = stats.spriteframe_animated.duplicate()
 		$StructureSprite.hide()
 		$StructureShadowSprite.hide()
 		$BodySprite.show()
-		$ShadowSprite.show()
+		#$ShadowSprite.show()
+		
+		if is_complete() != true:
+			$ShadowSprite.hide()
+		
+		if stats.types.has("structure"):
+			$BodySprite.play("idle")
+			$ShadowSprite.play("idle")
+			
+		if is_complete() == false:
+			$BodySprite.stop()
+			$ShadowSprite.stop()
 		
 	var dimension_scale = texture_size.x / texture_size.y
 	var requested_size = Vector2(stats.size, stats.size / dimension_scale)
@@ -274,6 +288,11 @@ func subdivide_kite(corners: Array, divisions: int):
 	return points	
 	
 func update_facing():	
+	
+	# We don't need to do this for structures, as they have a fixed facing
+	if stats.types.has("structure"):
+		return
+	
 	var degrees = fposmod(rad_to_deg(rotation), 360)
 	var inverted_deg = 360 - degrees
 	var deg = fposmod(degrees + 90, 360)	
@@ -325,6 +344,9 @@ func clear_moves():
 
 func move_to_build(target):
 	
+	if blocked_since != null:
+		blocked_since = Time.get_ticks_msec()
+	
 	build_target = target
 	
 	if target is Area2D:	
@@ -343,6 +365,9 @@ func move_to_build(target):
 		play_sound("move")	
 
 func move_to_point(point, mode):
+	
+	if blocked_since != null:
+		blocked_since = Time.get_ticks_msec()
 	
 	if related_template != null:
 		remove_child(related_template)
@@ -852,8 +877,17 @@ func is_complete():
 		
 func construction_completed():
 	construction_progress = 100
+	$BodySprite.material = null
 	$StructureSprite.material = null
-	$StructureShadowSprite.show()
+	
+	#if stats.spriteframe_animated == null:
+		#$StructureShadowSprite.show()
+	#else:
+		#$ShadowSprite.show()	
+	
+	if stats.types.has("structure") and $BodySprite.visible == true:
+		$BodySprite.play("idle")
+		$ShadowSprite.play("idle")
 	
 	#var tile = main.tile_get_cell_from_global(global_position)
 	#var oil_tiles = map_node.oil_tiles.filter(func(target_tile): return target_tile.cell == tile)
