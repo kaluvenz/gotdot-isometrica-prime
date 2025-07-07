@@ -24,10 +24,10 @@ func initiate_body():
 	var actual_size = $BodyCollision/CollisionShape2D.shape.extents * 2
 	var x_y_radio = actual_size.x / actual_size.y
 	var required_size = Vector2(stats.size, stats.size * x_y_radio)
-	var required_scale = required_size / actual_size
-	$Soldiers.scale = required_scale
-	$BodyCollision.scale = required_scale
-	$BumpCollision.scale = required_scale
+	var required_scale = stats.size / actual_size.x
+	$Soldiers.scale = Vector2(required_scale, required_scale)
+	$BodyCollision.scale = Vector2(required_scale, required_scale)
+	$BumpCollision.scale = Vector2(required_scale, required_scale)
 	$HudNode.scale = required_size / max(actual_size.x, actual_size.y)
 	
 	var radar_blip_instance = load("res://effects/radar_blip.tscn").instantiate()
@@ -119,7 +119,6 @@ func update_animation():
 	for body in bodies:	
 		var animated_soldier = get_node(body)
 		if not animation_override.has(body):
-			var changed = false
 			if animated_soldier.animation != animation_prefix + "_" + animation_direction:
 				animated_soldier.animation = animation_prefix + "_" + animation_direction
 			if animation_playing != animated_soldier.is_playing():
@@ -159,6 +158,8 @@ func _on_nav_agent_target_reached() -> void:
 	#print("Nav Agent Target Reached")
 	movement_navigation_points.clear()
 	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
+	if stats.sounds_move.has($SoundEffectMechanical.stream) and $SoundEffectMechanical.playing == true:
+		$SoundEffectMechanical.stop()
 	
 func _on_bump_collision_area_entered(area: Area2D) -> void:
 	var impassable = area.get_parent()

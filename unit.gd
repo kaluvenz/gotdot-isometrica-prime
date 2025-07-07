@@ -85,11 +85,15 @@ var stats := {
 	"sounds_died": ["res://sounds/other/explode.wav"],
 	"production_cost": 800,
 	"production_time": 10,
+	"carry_types": ["oil"],
+	"carry_max": 600
 }
 var statuses := []
 var target_current = null
 var turret_rotation_speed = 3
 var velocity := Vector2.ZERO
+var carrying = {"oil": {"amount": 0, "maximum": 0}}
+@onready var progress_bar_stylebox_theme = load("res://effects/progress_bar_resources.tres")
 
 
 # Called when the node enters the scene tree for the first time.
@@ -213,12 +217,16 @@ func initiate_body():
 			point *= $BodyCollision/CollisionShape2D.scale * 1.2
 			point -= Vector2(1,1) * $BodyCollision/CollisionShape2D.scale
 			points.push_back(point)
-		points = subdivide_kite(points, 5)
+		points = _engine.subdivide_kite(points, 5)
 		
 		for tile in points:	
 			var modded_tile = tile + $BodyCollision.global_position
-			#_root._debug_draw(modded_tile)
-			tilemap.set_cell(tilemap.local_to_map(modded_tile), 0, Vector2(3,3))
+			var tile_coords = tilemap.local_to_map(modded_tile)
+			tilemap.set_cell(tile_coords, 0, Vector2(2,7))
+			var oil_tiles = _map.oil_tiles.filter(func(r): return r.cell == tile_coords)
+			if oil_tiles.size() > 0 and stats.shortname == "pumpjack":
+				carrying.oil.amount = _map.oil_tiles[0].amount	
+				carrying.oil.maximum = _map.oil_tiles[0].amount	
 	else:	
 		var sprite_border_factor = 2 # Our sprites have quite a bit transparent border, so we need to shave some of it off
 		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
@@ -263,30 +271,6 @@ func initiate_body():
 		$BodySprite.material = shader_material
 		$BodySprite.material.set_shader_parameter("tint_color",  Color(0,0,1,1))
 		$BodySprite.material.set_shader_parameter("strength", 0.3)				
-	
-func subdivide_kite(corners: Array, divisions: int):
-	# corners ordered: top, right, bottom, left
-	var top = corners[0]
-	var right = corners[1]
-	var bottom = corners[2]
-	var left = corners[3]
-
-	var points := []
-
-	for y in range(divisions + 1):  # 0 to 4 if divisions = 4
-		var t = y / float(divisions)
-
-		# Interpolate between top-left and bottom-left (left edge)
-		var start = top.lerp(left, t)
-		# Interpolate between top-right and bottom-right (right edge)
-		var end = right.lerp(bottom, t)
-
-		for x in range(divisions + 1):
-			var s = x / float(divisions)
-			var point = start.lerp(end, s)
-			points.append(point)
-
-	return points	
 	
 func update_facing():	
 	
@@ -507,7 +491,7 @@ func calculate_statuses():
 func update_hud():
 	$HudNode.rotation_degrees = 360 - rotation_degrees
 	$HudNode/Control/HBoxContainer/VBoxContainer/Health.value = health / stats.health * 100
-	if construction_progress > 0 and construction_progress < 100:
+	if construction_progress >= 0 and construction_progress < 100:
 		$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show()
 		$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = construction_progress
 	else:
@@ -515,7 +499,15 @@ func update_hud():
 			$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show()
 			$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = production_queue[0].progress / production_queue[0].total * 100
 		else:
-			$HudNode/Control/HBoxContainer/VBoxContainer/Progress.hide()	
+			if carrying.has("oil") and carrying.oil.amount > 0:
+				if $HudNode/Control/HBoxContainer/VBoxContainer/Progress.get_theme_stylebox("fill") != progress_bar_stylebox_theme:
+					$HudNode/Control/HBoxContainer/VBoxContainer/Progress.add_theme_stylebox_override("fill", progress_bar_stylebox_theme)
+				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show()
+				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = carrying.oil.amount / carrying.oil.maximum * 100
+				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show_percentage = true
+			else:	
+				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.hide()		
+			
 		
 	if selected and statuses.size() > 0:
 		$HudNode/Control/HBoxContainer/Indicator.show()
@@ -762,7 +754,7 @@ func unblock_method_2(delta: float) -> void:
 	update_facing()
 	
 func unblock_method_3(delta: float) -> void:	
-	global_position = (global_position - blocked_maneuver.point) * delta
+	global_position += (global_position - blocked_maneuver.point) * delta
 	update_facing()
 
 func take_damage(damage, unit_responsible):
@@ -888,11 +880,6 @@ func construction_completed():
 	if stats.types.has("structure") and $BodySprite.visible == true:
 		$BodySprite.play("idle")
 		$ShadowSprite.play("idle")
-	
-	#var tile = main.tile_get_cell_from_global(global_position)
-	#var oil_tiles = map_node.oil_tiles.filter(func(target_tile): return target_tile.cell == tile)
-	#if oil_tiles.size() > 0 and shortname == "pumpjack":
-		#resource_amount = oil_tiles[0].amount
 
 func _on_assist_collision_area_entered(area: Area2D) -> void:
 	var interloper = area.get_parent()

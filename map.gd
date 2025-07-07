@@ -2,7 +2,7 @@ extends Node2D
 var _root
 var _engine
 var playable_area
-var map_name = "default"
+var map_name = "greenfingers"
 var fog
 var mask_image : Image
 var mask_texture : ImageTexture
@@ -16,6 +16,7 @@ var fog_update_interval := 0.033  # seconds
 var shroud_layer
 var _area_detector = null
 var _area_detector_last_call = 0
+var oil_tiles = []
 
 
 # Called when the node enters the scene tree for the first time.
@@ -68,6 +69,9 @@ func _process(delta: float) -> void:
 	if _area_detector != null and _area_detector_last_call < Time.get_ticks_msec() - 2000:
 		_area_detector.queue_free()
 		_area_detector = null
+		
+	if oil_tiles.size() == 0:
+		populate_oil_tiles(get_node("Terrain"))		
 	
 func create_fog_of_war_sprite():
 	fog_mask_image = Image.create(playable_area.x / mask_factor, playable_area.y / mask_factor, false, Image.FORMAT_RGBA8)
@@ -96,6 +100,15 @@ func reveal_fog_of_war_sprite(player):
 	var shader_material = $FogLayerSprite.material as ShaderMaterial
 	shader_material["shader_parameter/mask_texture"] = mask_texture	
 	
+func populate_oil_tiles(tilemap_layer: TileMapLayer) -> void:	
+	for cell in tilemap_layer.get_used_cells():
+		if tilemap_layer.get_cell_tile_data(cell).get_custom_data("resource_type") == "oil":
+			print("Oil Tile :", Vector2i(cell))
+			oil_tiles.push_front({
+				"cell": Vector2i(cell),
+				"amount": tilemap_layer.get_cell_tile_data(cell).get_custom_data("resource_amount")
+			})		
+	
 func get_tiles_in_radius_scaled(center: Vector2i, radius: int) -> Array:
 	radius *= 2
 	var tiles := []
@@ -108,6 +121,10 @@ func get_tiles_in_radius_scaled(center: Vector2i, radius: int) -> Array:
 				tiles.append(center + Vector2i(dx, dy))
 	return tiles
 	
+func tile_get_cell_from_global(possy):
+	var tile_map = $Terrain
+	var cell_coords: Vector2i = tile_map.local_to_map(possy)
+	return cell_coords	
 	
 func hide_shroud_tiles(tiles):
 	for tile in tiles:
@@ -125,7 +142,7 @@ func tile_get_global(possy):
 	var tile_map = get_node("Terrain")
 	return tile_map.to_global(possy)
 	
-func get_nodes_within(center: Vector2, size: Vector2):
+func make_area_detector(center: Vector2, size: Vector2):
 	_area_detector_last_call = Time.get_ticks_msec()
 	if _area_detector == null:		
 		_area_detector = Area2D.new()
@@ -143,7 +160,10 @@ func get_nodes_within(center: Vector2, size: Vector2):
 		add_child(_area_detector)
 	else:
 		_area_detector.get_node("NodesWithinShape").shape.extents = size / 2.0
-		_area_detector.global_position = center
+		_area_detector.global_position = center	
+	
+func get_nodes_within(center: Vector2, size: Vector2):
+	make_area_detector(center, size)
 		
 	var overlaps = _area_detector.get_overlapping_areas()	
 	var bodies = []
@@ -152,3 +172,13 @@ func get_nodes_within(center: Vector2, size: Vector2):
 			bodies.push_back(overlap.get_parent())
 	return bodies	
 	
+func get_tiles_adjacent(center: Vector2):
+	var tilemap = $Terrain
+	var tile = tilemap.local_to_map(center)
+	var tiles = []	
+	tiles.push_back(tile)
+	for neighbour in range(0, 15):
+		var t = tilemap.get_neighbor_cell(tile, neighbour)
+		tiles.push_back(t)
+	
+	return tiles

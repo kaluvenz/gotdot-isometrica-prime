@@ -61,6 +61,7 @@ color = Color(0.53, 0.53, 0.53, 1)
 
 [node name="HitSound" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("4_2bmfb")
+volume_db = -10.0
 
 [connection signal="finished" from="Flash" to="." method="_on_cpu_particles_2d_finished"]
 [connection signal="finished" from="HitSound" to="." method="_on_hit_sound_finished"]

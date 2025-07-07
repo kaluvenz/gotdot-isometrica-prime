@@ -445,3 +445,27 @@ func play_sound(type):
 			sound_effects_last[type] = Time.get_ticks_msec()
 			$GlobalGameSound.stream = global_sounds[type]
 			$GlobalGameSound.play()
+			
+func subdivide_kite(corners: Array, divisions: int):
+	# corners ordered: top, right, bottom, left
+	var top = corners[0]
+	var right = corners[1]
+	var bottom = corners[2]
+	var left = corners[3]
+
+	var points := []
+
+	for y in range(divisions + 1):  # 0 to 4 if divisions = 4
+		var t = y / float(divisions)
+
+		# Interpolate between top-left and bottom-left (left edge)
+		var start = top.lerp(left, t)
+		# Interpolate between top-right and bottom-right (right edge)
+		var end = right.lerp(bottom, t)
+
+		for x in range(divisions + 1):
+			var s = x / float(divisions)
+			var point = start.lerp(end, s)
+			points.append(point)
+
+	return points				

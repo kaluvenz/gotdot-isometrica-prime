@@ -243,6 +243,19 @@ func draw_placement():
 			placement_blocked = false
 			placement_sprite.modulate = Color(0, 1, 0, 0.5)
 			
+		if placement_unit_shortname == "pumpjack":	
+			var adjacent_tiles = _map.get_tiles_adjacent(placement_position)
+			var on_oil = false
+			for adjacent_tile in adjacent_tiles:
+				_root._debug_draw(_map.get_node("Terrain").map_to_local(adjacent_tile))
+				if _map.oil_tiles.filter(func(t): return t.cell == adjacent_tile).size() > 0:					
+					on_oil = true		
+			if on_oil == false:
+				placement_blocked = true
+				placement_sprite.modulate = Color(1, 0, 0, 0.5)
+				
+		print(placement_blocked)		
+			
 func clear_placement():
 	placement_mode = false
 	placement_unit_shortname = null
