@@ -160,6 +160,13 @@ func _on_nav_agent_target_reached() -> void:
 	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
 	if stats.sounds_move.has($SoundEffectMechanical.stream) and $SoundEffectMechanical.playing == true:
 		$SoundEffectMechanical.stop()
+		
+func _on_nav_agent_navigation_finished() -> void:
+	#print("Nav Agent Target Finished")
+	movement_navigation_points.clear()
+	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
+	if stats.sounds_move.has($SoundEffectMechanical.stream) and $SoundEffectMechanical.playing == true:
+		$SoundEffectMechanical.stop()	
 	
 func _on_bump_collision_area_entered(area: Area2D) -> void:
 	var impassable = area.get_parent()

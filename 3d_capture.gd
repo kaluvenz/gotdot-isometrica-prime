@@ -42,18 +42,11 @@ func _capture_next():
 	#cap_basic()
 	#cap_turreted()
 	#cap_animated()
-	var player = get_node("Node3D/Sketchfab_Scene/AnimationPlayer")
-	player.play("work")
-	player.pause()
-	var shot_duration = player.current_animation_length / 16
-	for index in range(directions.size()):
-		player.seek(index * shot_duration, true)
-		await get_tree().process_frame
-		var img := get_viewport().get_texture().get_image()
-		var filename := "res://models/caps/model_%s_%s.png" % [directions[current_index], str(index).pad_zeros(3)]
-		img.save_png(filename)
-		print("Saved: ", filename)		
-		await get_tree().process_frame
+	var filename := "res://models/caps/model_%s_%s.png" % [current_index, 0]	
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(filename)
+	print("Saved: ", filename)
+	await get_tree().process_frame
 
 	# Rotate the model (this node)
 	$Node3D.rotation_degrees.y += ROTATION_STEP
@@ -87,13 +80,12 @@ func cap_animated():
 	player.play("work")
 	player.pause()
 	var shot_duration = player.current_animation_length / 16
-	print(shot_duration)
-	for index in range(0, directions.size() - 1):	
-		player.seek(index * shot_duration)
+	for index in range(directions.size()):
+		player.seek(index * shot_duration, true)
+		await get_tree().process_frame
 		var img := get_viewport().get_texture().get_image()
-		var filename := "res://models/caps/model_%s_%s.png" % [directions[index], index]
-		#img.save_png(filename)
+		var filename := "res://models/caps/model_%s_%s.png" % [directions[current_index], str(index).pad_zeros(3)]
+		img.save_png(filename)
 		print("Saved: ", filename)		
 		await get_tree().process_frame
-	#player.play("work")
 			

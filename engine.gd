@@ -81,6 +81,7 @@ func _process(delta: float) -> void:
 	
 	process_transactions(delta)
 	process_construction(delta)
+	process_income(delta)
 	
 func spawn_unit(player, pos: Vector2, shortname = null, rotation_deg = null, construction_progress = 100):
 
@@ -436,6 +437,14 @@ func process_construction(delta):
 			if unit_to_construct.construction_progress >= 100:
 				unit_to_construct.construction_completed()
 				get_tree().get_nodes_in_group("nodes_interface_game")[0].update_build_options(true)
+			
+func process_income(delta):
+	var warehouses = units.filter(func(u): return u.stats.shortname == "warehouse" and u.carrying.oil.amount > 0)
+	for warehouse in warehouses:
+		var income = warehouse.carrying.oil.amount
+		warehouse.carrying.oil.amount = 0
+		transactions.push_back({"player": warehouse.player, "type": "deposit", "value": income})
+			
 			
 func play_sound(type):
 	if not sound_effects_last.has(type):

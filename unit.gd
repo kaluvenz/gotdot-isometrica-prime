@@ -44,6 +44,8 @@ var construction_progress = 100
 var assisters = []
 var assistings = []
 var progress := 0.0
+var gather_cooldown = 1000
+var gather_amount = 100
 var health := 100.0
 var is_dead := false
 var is_moving := false
@@ -92,7 +94,7 @@ var statuses := []
 var target_current = null
 var turret_rotation_speed = 3
 var velocity := Vector2.ZERO
-var carrying = {"oil": {"amount": 0, "maximum": 0}}
+var carrying = {"oil": {"amount": 0, "maximum": 0, "acted_at": 0}}
 @onready var progress_bar_stylebox_theme = load("res://effects/progress_bar_resources.tres")
 
 
@@ -499,7 +501,7 @@ func update_hud():
 			$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show()
 			$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = production_queue[0].progress / production_queue[0].total * 100
 		else:
-			if carrying.has("oil") and carrying.oil.amount > 0:
+			if carrying.has("oil") and carrying.oil.amount > 0 and carrying.oil.maximum > 0:
 				if $HudNode/Control/HBoxContainer/VBoxContainer/Progress.get_theme_stylebox("fill") != progress_bar_stylebox_theme:
 					$HudNode/Control/HBoxContainer/VBoxContainer/Progress.add_theme_stylebox_override("fill", progress_bar_stylebox_theme)
 				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show()
@@ -612,8 +614,44 @@ func no_orders(delta):
 	#var targets = _engine.units.filter(func(u): return u != self)
 	#if targets.size() > 0:
 	#	target_current = targets[0]
-	pass
-		
+	
+	# Autoharvest
+	if stats.has("carry_max") and movement_destinations.size() == 0 and stats.carry_max > 0:
+		var local_pumpjacks = assistings.filter(func(u): return u.stats.shortname == "pumpjack" and u.carrying.oil.amount > 0)
+		var local_warehouses = assistings.filter(func(u): return u.stats.shortname == "warehouse")
+		if local_pumpjacks.size() > 0 and carrying.oil.amount < stats.carry_max:
+			# drink
+			gather(local_pumpjacks[0])
+		elif local_warehouses.size() > 0 and carrying.oil.amount > 0: 	
+			# pour
+			deliver(local_warehouses[0])
+		elif carrying.oil.amount <= stats.carry_max / 2:
+			# go to drink
+			var friendly_pumpjacks = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "pumpjack" and u.carrying.oil.amount > 0)
+			if friendly_pumpjacks.size() > 0:
+				friendly_pumpjacks.sort_custom(func(a, b): return a.global_position.distance_to(global_position) < b.global_position.distance_to(global_position))
+				move_to_point(friendly_pumpjacks[0].global_position, MOVE_MODE_REPLACE)
+		elif carrying.oil.amount > stats.carry_max / 2:
+			# go to pour
+			var friendly_warehouses = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "warehouse")
+			if friendly_warehouses.size() > 0:
+				friendly_warehouses.sort_custom(func(a, b): return a.global_position.distance_to(global_position) < b.global_position.distance_to(global_position))
+				move_to_point(friendly_warehouses[0].global_position, MOVE_MODE_REPLACE)
+
+func gather(target):
+	if carrying.oil.acted_at < Time.get_ticks_msec() - gather_cooldown:
+		carrying.oil.acted_at = Time.get_ticks_msec()
+		var drink_request = min(target.carrying.oil.amount, (stats.carry_max - carrying.oil.amount), gather_amount)
+		target.carrying.oil.amount -= drink_request
+		carrying.oil.amount += drink_request
+	
+func deliver(target):
+	if carrying.oil.acted_at < Time.get_ticks_msec() - gather_cooldown:		
+		carrying.oil.acted_at = Time.get_ticks_msec()
+		var pour_request = min(carrying.oil.amount, gather_amount)
+		target.carrying.oil.amount += pour_request
+		carrying.oil.amount -= pour_request	
+				
 func get_distance_to_target(unit: Node2D, target: Node2D, apply_isometric_scaling = false) -> float:
 	#var center_distance = unit.global_position.distance_to(target.global_position)
 	#var unit_radius = get_unit_radius(unit)
@@ -704,6 +742,11 @@ func _on_nav_agent_target_reached() -> void:
 	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
 	is_moving = false
 
+func _on_nav_agent_navigation_finished() -> void:
+	#print("Nav Agent Target Finished")
+	movement_navigation_points.clear()
+	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
+	is_moving = false
 
 func _on_bump_collision_area_entered(area: Area2D) -> void:
 	var impassable = area.get_parent()
@@ -742,7 +785,7 @@ func unblock_method_1(delta: float) -> void:
 	push_vector *= delta
 	
 	for other_unit in blocked_by:
-		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and not other_unit.stats.types.has("immobile"):
+		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and not other_unit.stats.types.has("immobile") and other_unit.blocked_by.size() == 0:
 			other_unit.apply_external_push(push_vector)	
 			
 func unblock_method_2(delta: float) -> void:

@@ -1,0 +1,25 @@
+{
+	"name": "Constructor",
+	"shortname": "constructor",
+	"spriteframe": null,
+	"spriteframe_animated": "res://units/bowser/bowser.tres",
+	"icon": "res://units/bowser/icon.png",
+	"types": ["mobile", "collector"],
+	"size": 160,
+	"movement_speed": 160,
+	"movement_turn_rate": 4,
+	"health": 600,
+	"weapons": [],
+	"production_options": [
+		"hq", "compound", "warehouse", "pumpjack", "recon_depot", "armor_depot", "outpost", "radar"
+	],
+	"sounds_selected": ["res://sounds/voice/yup1.wav", "res://sounds/voice/yup2.wav"],
+	"sounds_affirmative": ["res://sounds/voice/agree1.wav", "res://sounds/voice/agree2.wav", "res://sounds/voice/agree3.wav"],
+	"sounds_move": ["res://sounds/other/revs.mp3"],
+	"sounds_arrived": [],
+	"sounds_died": ["res://sounds/other/explode.wav"],
+	"production_cost": 600,
+	"production_time": 6,
+	"carry_types": ["oil"],
+	"carry_max": 600	
+}
