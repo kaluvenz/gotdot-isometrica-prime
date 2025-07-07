@@ -82,7 +82,7 @@ func _process(delta: float) -> void:
 	process_transactions(delta)
 	process_construction(delta)
 	
-func spawn_unit(player, pos: Vector2, shortname = null, rotation = null, construction_progress = 100):
+func spawn_unit(player, pos: Vector2, shortname = null, rotation_deg = null, construction_progress = 100):
 
 	if not unit_catelogue.has(shortname):
 		push_error(shortname, " does not exist")
@@ -90,7 +90,7 @@ func spawn_unit(player, pos: Vector2, shortname = null, rotation = null, constru
 
 	var unit_scene
 		
-	if shortname == "squad":
+	if shortname.begins_with("squad_"):
 		unit_scene = load("res://units/squad/squad.tscn")
 	else:
 		unit_scene = load("res://unit.tscn")
@@ -99,6 +99,8 @@ func spawn_unit(player, pos: Vector2, shortname = null, rotation = null, constru
 	unit_instance.visible = false
 	unit_instance.player = player
 	unit_instance.global_position = pos
+	if rotation_deg != null:
+		unit_instance.rotation_degrees = rotation_deg
 	unit_instance.stats = get_unit_stats(shortname)
 	unit_instance.ref = Time.get_ticks_usec()
 	unit_instance.construction_progress = construction_progress	

@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3 uid="uid://gyw5kessralc"]
+[gd_scene load_steps=14 format=3 uid="uid://gyw5kessralc"]
 
 [ext_resource type="SpriteFrames" uid="uid://tcoln6lpfpvr" path="res://units/squad/infantry_unit.tres" id="1_kam5a"]
 [ext_resource type="Script" uid="uid://cq7iimcwcyjen" path="res://units/squad/squad.gd" id="1_yabex"]
@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://b7ralt7gk3lf8" path="res://effects/selected.png" id="3_cbvkh"]
 [ext_resource type="PackedScene" uid="uid://cw54w6651g2xs" path="res://effects/muzzle_flash.tscn" id="3_lggo0"]
 [ext_resource type="Texture2D" uid="uid://cbfws73gx0ffa" path="res://icons/repair.png" id="4_kxatq"]
+[ext_resource type="SpriteFrames" uid="uid://d3ny4rta826bh" path="res://units/squad_heavy/squad_heavy.tres" id="5_lggo0"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gbhvy"]
 resource_local_to_scene = true
@@ -29,6 +30,7 @@ bg_color = Color(0.454524, 0.454524, 0.454524, 1)
 
 [node name="Node2D" type="Node2D"]
 script = ExtResource("1_yabex")
+infantry_sprite_frames = ExtResource("1_kam5a")
 projectile_scene = ExtResource("2_gbhvy")
 muzzle_flash_scene = ExtResource("3_lggo0")
 
@@ -36,44 +38,40 @@ muzzle_flash_scene = ExtResource("3_lggo0")
 
 [node name="SoldierOne" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(-25, -25)
-sprite_frames = ExtResource("1_kam5a")
-animation = &"shoot_east"
+sprite_frames = ExtResource("5_lggo0")
+animation = &"shoot_west"
 
 [node name="SoldierTwo" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(29, -28)
 sprite_frames = ExtResource("1_kam5a")
 animation = &"walk_west"
-frame_progress = 0.0888037
 
 [node name="SoldierThree" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(0, -3)
 scale = Vector2(1.01563, 1)
 sprite_frames = ExtResource("1_kam5a")
 animation = &"walk_west"
-frame_progress = 0.284312
 
 [node name="SoldierFour" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(-27, 21)
 sprite_frames = ExtResource("1_kam5a")
 animation = &"walk_west"
-frame_progress = 0.52308
 
 [node name="SoldierFive" type="AnimatedSprite2D" parent="Soldiers"]
 position = Vector2(28, 19)
 sprite_frames = ExtResource("1_kam5a")
 animation = &"walk_west"
-frame_progress = 0.907774
 
 [node name="BodyCollision" type="Area2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BodyCollision"]
-position = Vector2(3, 3.5)
+position = Vector2(-1, 0)
 shape = SubResource("RectangleShape2D_gbhvy")
 
 [node name="BumpCollision" type="Area2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BumpCollision"]
-position = Vector2(56, 3.75)
+position = Vector2(53, 0)
 shape = SubResource("RectangleShape2D_lggo0")
 
 [node name="HudNode" type="Node2D" parent="."]

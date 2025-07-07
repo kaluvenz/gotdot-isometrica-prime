@@ -1,0 +1,22 @@
+{
+	"name": "Heavy Section",
+	"shortname": "squad_heavy",
+	"spriteframe": null,
+	"spriteframe_animated": "res://units/squad_heavy/squad_heavy.tres",
+	"icon": "res://units/squad_heavy/icon.png",
+	"types": ["combat", "mobile", "infantry"],
+	"size": 50,
+	"movement_speed": 60,
+	"movement_turn_rate": 3,
+	"health": 500,
+	"weapons": [
+		{"name": "rpg", "arc": 90, "volly": 2, "volly_delay": 0.1, "reload": 4, "damage": 60, "range": 450, "speed": 400, "type": "hull", "effect": "rocket", "sound":"res://sounds/weapons/missile.wav"}
+	],
+	"sounds_selected": ["res://sounds/voice/yup1.wav", "res://sounds/voice/yup2.wav"],
+	"sounds_affirmative": ["res://sounds/voice/agree1.wav", "res://sounds/voice/agree2.wav", "res://sounds/voice/agree3.wav"],
+	"sounds_move": ["res://sounds/other/footsteps.wav"],
+	"sounds_arrived": [],
+	"sounds_died": ["res://sounds/other/scream.wav"],
+	"production_cost": 700,
+	"production_time": 5,
+}

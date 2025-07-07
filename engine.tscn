@@ -30,4 +30,5 @@ offset_right = 260.0
 offset_bottom = 260.0
 texture = ExtResource("2_2mc4n")
 
-[node name="GlobalGameSound" type="AudioStreamPlayer2D" parent="."]
+[node name="GlobalGameSound" type="AudioStreamPlayer" parent="."]
+volume_db = -20.0

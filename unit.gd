@@ -134,6 +134,7 @@ func _physics_process(delta: float) -> void:
 	if is_dead == false:
 		if stats.types.has("mobile"):
 			if movement_destinations.size() > 0:
+				is_moving = true
 				move_unit(delta)
 				fix_blocked(delta)
 			else:
@@ -781,7 +782,7 @@ func death():
 	if self in _engine.units:
 		_engine.units.erase(self)
 		
-	var explosion = preload("res://explosion.tscn").instantiate()
+	var explosion = preload("res://effects/explosion.tscn").instantiate()
 	add_child(explosion)		
 	$HudNode.hide()
 	$StructureSprite.material = null
@@ -827,10 +828,9 @@ func work_build_queue(delta):
 			
 func work_build_complete(shortname):
 	_engine.play_sound("complete")
-	var new_unit = _engine.spawn_unit(player, global_position, shortname)
-	var deploy_location = global_position + Vector2(200, -100)
+	var new_unit = _engine.spawn_unit(player, global_position, shortname, 270)
+	var deploy_location = global_position + Vector2(0, -200)
 	new_unit.collision_bypassed_until_exit_from = self
-	new_unit.look_at(deploy_location)
 	new_unit.movement_destinations.push_front(deploy_location)			
 	
 func build_queue_item_add(shortname, related_button = null):

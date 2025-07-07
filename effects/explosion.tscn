@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3 uid="uid://btt56kqriltkt"]
+[gd_scene load_steps=9 format=3 uid="uid://btt56kqriltkt"]
 
 [ext_resource type="Script" uid="uid://cm5d6p53ge77e" path="res://effects/explosion.gd" id="1_rkyet"]
 [ext_resource type="Texture2D" uid="uid://r71k1rihj741" path="res://effects/puff2.png" id="2_rkyet"]
 [ext_resource type="Texture2D" uid="uid://cgc24xyogv3yx" path="res://effects/spark_tiny.png" id="3_rkyet"]
+[ext_resource type="AudioStream" uid="uid://dg5dfmnmse11t" path="res://sounds/weapons/explosion.wav" id="4_2bmfb"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_iylrs"]
 resource_local_to_scene = true
@@ -58,4 +59,8 @@ scale_amount_min = 0.2
 scale_amount_max = 0.2
 color = Color(0.53, 0.53, 0.53, 1)
 
+[node name="HitSound" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("4_2bmfb")
+
 [connection signal="finished" from="Flash" to="." method="_on_cpu_particles_2d_finished"]
+[connection signal="finished" from="HitSound" to="." method="_on_hit_sound_finished"]

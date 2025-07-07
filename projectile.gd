@@ -16,7 +16,7 @@ func _ready():
 	effects.rocket = preload("res://effects/rocket.png")
 	
 	await get_tree().create_timer(2.2).timeout
-	queue_free()
+	queue_free()	
 	
 	
 
