@@ -52,6 +52,7 @@ var is_moving := false
 var last_attack_time = {}
 var movement_destinations = []
 var movement_navigation_points = []
+var movement_avoidence_point = null
 var player = 1
 var production_queue = []
 var ref = "0x00000"
@@ -141,8 +142,9 @@ func _physics_process(delta: float) -> void:
 		if stats.types.has("mobile"):
 			if movement_destinations.size() > 0:
 				is_moving = true
-				move_unit(delta)
-				#fix_blocked(delta)
+				var moved = move_unit(delta)
+				if moved == false:
+					fix_blocked(delta)
 			else:
 				is_moving = false
 		
@@ -210,6 +212,8 @@ func initiate_body():
 		var offest = (collision_area_size.y - calculated_entity_size.y) / 2
 		$BodyCollision.position.y -= offest
 		$BumpCollision.queue_free()
+		$BodySprite.z_index = 6
+		$ShadowSprite.z_index = 0
 		
 		# Find the tiles under the collision poly and set them to a different tile
 		# (that is not passable) and looks like some sort of concrete
@@ -369,6 +373,7 @@ func move_to_point(point, mode):
 		movement_navigation_points.clear()
 		movement_destinations.clear()
 		movement_destinations.push_front(point)
+		movement_avoidence_point = null
 	
 	# If we have multiple units selected, we only play these sounds if we are the first unit of each type
 	var matching_type_units = _engine.units.filter(func(u): return u.player == player and u.selected == true and u.stats.shortname == stats.shortname)	
@@ -417,12 +422,14 @@ func fix_blocked(delta: float):
 			elif blocked_maneuver.type == "unblock_method_3":
 				unblock_method_3(delta)								
 				
-func move_unit(delta: float) -> void:
+func move_unit(delta: float):
 	#if blocked_by.size() > 0:
-	#	return
+		#return true
 	
 	var target_position = null	
-	if movement_navigation_points.size() == 0 and movement_destinations.size() > 0:
+	if movement_avoidence_point != null:
+		target_position = movement_avoidence_point 
+	elif movement_navigation_points.size() == 0 and movement_destinations.size() > 0:
 		#print("No Nav, Has Path")
 		$NavAgent.target_position = movement_destinations[0]
 		$NavAgent.get_next_path_position()
@@ -445,8 +452,14 @@ func move_unit(delta: float) -> void:
 	$NavAgent.set_velocity(velocity)
 	global_position += velocity * delta
 	update_facing()
-	#if global_position.distance_to(target_position) < 20:
-		#movement_destinations.pop_front()
+	if movement_avoidence_point != null:
+		if global_position.distance_to(movement_avoidence_point) < 20:
+			movement_avoidence_point = null
+			if movement_navigation_points.size() > 0:
+				$NavAgent.target_position = movement_destinations[0]
+				$NavAgent.get_next_path_position()
+	
+	return true	
 		
 func rotate_towards_target(target: Node2D, max_step: float) -> void:
 	var to_target = (target.global_position - global_position).normalized()
@@ -775,6 +788,37 @@ func _on_bump_collision_area_exited(area: Area2D) -> void:
 			if blocked_by.size() == 0:
 				blocked_since = null
 				
+func _on_obstacle_detection_area_entered(area: Area2D) -> void:
+	var obstacle = area.get_parent()
+	if area.name == "BodyCollision" and movement_destinations.size() > 0 and not is_obstacle_moving_away(obstacle) and not obstacle.stats.types.has("structure"):
+		if global_position.distance_to(movement_destinations[0]) > global_position.distance_to(obstacle.global_position):
+			var avoidance_point = get_avoidance_point(obstacle)
+			movement_avoidence_point = avoidance_point	
+			#print(obstacle, " in path, plotting avoidance: ", avoidance_point)
+			#_root._debug_draw(avoidance_point)
+				
+func get_avoidance_point(obstacle: Node2D) -> Vector2:
+	var avoid_distance := 100.0
+
+	# Vector from your unit to the obstacle
+	var to_obstacle := global_position - obstacle.global_position
+	
+	# Perpendicular to the direction from unit to obstacle (to get a "left" offset)
+	var left_offset := Vector2(-to_obstacle.y, to_obstacle.x).normalized() * avoid_distance
+	
+	# Target a point to the *left side* of the obstacle
+	var avoidance_point := obstacle.global_position + left_offset
+
+	return avoidance_point				
+				
+func is_obstacle_moving_away(obstacle: Node2D) -> bool:
+	var to_unit = (global_position - obstacle.global_position).normalized()
+	var obstacle_dir = obstacle.velocity.normalized()
+
+	# Dot product: -1 means directly away, 1 means directly toward
+	var dot = obstacle_dir.dot(to_unit)
+	return dot < -0.7  # Adjust threshold to match your needs				
+				
 func apply_external_push(push_vector: Vector2) -> void:
 	# If this unit is not currently moving, nudge it
 	#if velocity.length() < 1.0:
@@ -908,7 +952,7 @@ func build_queue_item_remove(shortname):
 		_engine.transactions.push_back({"player": player, "type": "refund", "value": _engine.get_unit_stats(shortname).production_cost})
 		
 func is_complete():
-	if construction_progress == 100:
+	if float(construction_progress) == 100.0:
 		return true		
 	else:
 		return false

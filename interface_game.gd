@@ -67,10 +67,19 @@ func construct_build_options(builder, force_refresh: bool = false):
 				# Initalise our own configuration
 				button.init(builder, production_option)
 				button.custom_minimum_size.y = $GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/GridContainer.size.x / $GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer/VBoxContainer/GridContainer.columns
-				if builder.is_complete() and _engine.globals_get(builder.player, "money") != null and _engine.get_unit_stats(production_option).production_cost <= _engine.globals_get(builder.player, "money"):
+				if (
+					builder.is_complete() 
+					and _engine.globals_get(builder.player, "money") != null 
+					and _engine.get_unit_stats(production_option).production_cost <= _engine.globals_get(builder.player, "money")
+					and _engine.player_has_requirements(builder.player, production_option)
+				):
 					button.disabled = false
 				else:
 					button.disabled = true
+					
+				if _engine.get_unit_stats(production_option).has("tooltip"):
+					button.tooltip_text = _engine.get_unit_stats(production_option).tooltip
+					
 				# Bind the signal
 				button.connect("gui_input", Callable(self, "_on_production_button_input").bind(button))
 				# Check if this production unit is already producing this item
@@ -180,11 +189,14 @@ func _input(event):
 func _on_production_button_input(event, button):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
 		if button.production_unit.is_complete():
-			if _engine.unit_catelogue[button.production_choice].types.has("structure"):
-				start_build_template(button.production_choice, button.production_unit)
-			else:	
-				button.production_unit.build_queue_item_add(button.production_choice, button)
-				_engine.play_sound("building")
+			if _engine.player_has_requirements(button.production_unit.player, button.production_choice):
+				if _engine.unit_catelogue[button.production_choice].types.has("structure"):				
+					start_build_template(button.production_choice, button.production_unit)
+				else:	
+					button.production_unit.build_queue_item_add(button.production_choice, button)
+					_engine.play_sound("building")
+			else:
+				$ErrorEffect.play()		
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
 		if _engine.unit_catelogue[button.production_choice].types.has("structure"):
 			pass

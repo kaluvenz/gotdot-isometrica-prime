@@ -5,6 +5,7 @@
 	"spriteframe_animated": "res://units/squad_heavy/squad_heavy.tres",
 	"icon": "res://units/squad_heavy/icon.png",
 	"types": ["combat", "mobile", "infantry"],
+	"requires": ["armory"],
 	"size": 50,
 	"movement_speed": 60,
 	"movement_turn_rate": 3,

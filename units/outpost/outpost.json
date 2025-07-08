@@ -12,6 +12,7 @@
 	"weapons": [
 		{"name": "hmg", "arc": 360, "volly": 4, "reload": 4, "damage": 20, "range": 500, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-heavy.mp3"}
 	],
+	"requires": ["compound"],
 	"sounds_selected": ["res://sounds/voice/yup1.wav", "res://sounds/voice/yup2.wav"],
 	"sounds_affirmative": ["res://sounds/voice/agree1.wav", "res://sounds/voice/agree2.wav", "res://sounds/voice/agree3.wav"],
 	"sounds_move": [],

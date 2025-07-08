@@ -477,4 +477,24 @@ func subdivide_kite(corners: Array, divisions: int):
 			var point = start.lerp(end, s)
 			points.append(point)
 
-	return points				
+	return points
+	
+func player_has_requirements(player, shortname):
+	if unit_catelogue[shortname].has("requires"):
+		if unit_catelogue[shortname].requires == null or unit_catelogue[shortname].requires.size() == 0:
+			return true
+		else:
+			var requirements = unit_catelogue[shortname].requires.duplicate()
+			print(requirements)
+			for requirement in unit_catelogue[shortname].requires:
+				print("Looking for ", requirement)
+				if units.filter(func(u): return u.player == player and u.stats.shortname == requirement and u.is_complete()).size() > 0:
+					print("Found ", requirement, " removing it")
+					requirements.pop_at(requirements.find(requirement))
+			
+			if(requirements.size() == 0):
+				return true
+			else:
+				return false
+	else:
+		return true

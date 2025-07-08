@@ -1,0 +1,68 @@
+[gd_resource type="SpriteFrames" load_steps=10 format=3 uid="uid://csqevb61gdilv"]
+
+[ext_resource type="Texture2D" uid="uid://detg7qmjgjnvj" path="res://units/radar/sprite_sheet.png" id="1_gdibm"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p4bhu"]
+atlas = ExtResource("1_gdibm")
+region = Rect2(0, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v3djn"]
+atlas = ExtResource("1_gdibm")
+region = Rect2(512, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nnjxe"]
+atlas = ExtResource("1_gdibm")
+region = Rect2(1024, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ps8ec"]
+atlas = ExtResource("1_gdibm")
+region = Rect2(1536, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7owu7"]
+atlas = ExtResource("1_gdibm")
+region = Rect2(2048, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d4kvl"]
+atlas = ExtResource("1_gdibm")
+region = Rect2(2560, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1v6b6"]
+atlas = ExtResource("1_gdibm")
+region = Rect2(3072, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6bj4m"]
+atlas = ExtResource("1_gdibm")
+region = Rect2(3584, 0, 512, 362)
+
+[resource]
+resource_local_to_scene = true
+animations = [{
+"frames": [{
+"duration": 5.0,
+"texture": SubResource("AtlasTexture_p4bhu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v3djn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nnjxe")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ps8ec")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7owu7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d4kvl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1v6b6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6bj4m")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}]

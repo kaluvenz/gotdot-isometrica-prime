@@ -5,6 +5,7 @@
 	"spriteframe_animated": "res://units/tank_advanced/tank_advanced.tres",
 	"icon": "res://units/tank_advanced/icon.png",
 	"types": ["combat", "mobile"],
+	"requires": ["armory"],
 	"size": 200,
 	"movement_speed": 140,
 	"movement_turn_rate": 5,

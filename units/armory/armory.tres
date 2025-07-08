@@ -1,0 +1,68 @@
+[gd_resource type="SpriteFrames" load_steps=10 format=3 uid="uid://b25q3gnmo2joj"]
+
+[ext_resource type="Texture2D" uid="uid://ci28tpwmgsupe" path="res://units/armory/sprite_sheet.png" id="1_8g21h"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6hgxp"]
+atlas = ExtResource("1_8g21h")
+region = Rect2(0, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5ce8x"]
+atlas = ExtResource("1_8g21h")
+region = Rect2(512, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_j0qwv"]
+atlas = ExtResource("1_8g21h")
+region = Rect2(1024, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5lp3n"]
+atlas = ExtResource("1_8g21h")
+region = Rect2(1536, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wi2pr"]
+atlas = ExtResource("1_8g21h")
+region = Rect2(2048, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m1fa8"]
+atlas = ExtResource("1_8g21h")
+region = Rect2(2560, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tk0t5"]
+atlas = ExtResource("1_8g21h")
+region = Rect2(3072, 0, 512, 362)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7sroy"]
+atlas = ExtResource("1_8g21h")
+region = Rect2(3584, 0, 512, 362)
+
+[resource]
+resource_local_to_scene = true
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6hgxp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5ce8x")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_j0qwv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5lp3n")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wi2pr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m1fa8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tk0t5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7sroy")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}]

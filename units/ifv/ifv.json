@@ -6,6 +6,7 @@
 	"icon": "res://units/ifv/icon.png",
 	"types": ["combat", "mobile"],
 	"size": 160,
+	"requires": ["armory"],
 	"movement_speed": 180,
 	"movement_turn_rate": 5,
 	"health": 450,

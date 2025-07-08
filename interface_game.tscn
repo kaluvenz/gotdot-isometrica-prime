@@ -81,6 +81,16 @@ text = "$5000
 fit_content = true
 horizontal_alignment = 1
 
+[node name="Supply" type="RichTextLabel" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_fonts/normal_font = ExtResource("3_apf3d")
+bbcode_enabled = true
+text = "11/20 ✓
+"
+fit_content = true
+horizontal_alignment = 1
+
 [node name="Control" type="Control" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer"]
 custom_minimum_size = Vector2(256, 128)
 layout_mode = 2
