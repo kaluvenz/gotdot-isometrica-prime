@@ -45,7 +45,7 @@ var assisters = []
 var assistings = []
 var progress := 0.0
 var gather_cooldown = 1000
-var gather_amount = 100
+var gather_amount = 200
 var health := 100.0
 var is_dead := false
 var is_moving := false
@@ -142,7 +142,7 @@ func _physics_process(delta: float) -> void:
 			if movement_destinations.size() > 0:
 				is_moving = true
 				move_unit(delta)
-				fix_blocked(delta)
+				#fix_blocked(delta)
 			else:
 				is_moving = false
 		
@@ -235,6 +235,9 @@ func initiate_body():
 		$BumpCollision/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
 		$BumpCollision/CollisionShape2D.shape.size.x = 2
 		$BumpCollision/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x / 2 + 2
+		$ObstacleDetection/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
+		$ObstacleDetection/CollisionShape2D.shape.size.x = requested_size.x
+		$ObstacleDetection/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x * 2
 		
 		# Turret Position
 		if stats.has('turret_offset'):
@@ -415,8 +418,8 @@ func fix_blocked(delta: float):
 				unblock_method_3(delta)								
 				
 func move_unit(delta: float) -> void:
-	if blocked_by.size() > 0:
-		return
+	#if blocked_by.size() > 0:
+	#	return
 	
 	var target_position = null	
 	if movement_navigation_points.size() == 0 and movement_destinations.size() > 0:
@@ -505,7 +508,7 @@ func update_hud():
 				if $HudNode/Control/HBoxContainer/VBoxContainer/Progress.get_theme_stylebox("fill") != progress_bar_stylebox_theme:
 					$HudNode/Control/HBoxContainer/VBoxContainer/Progress.add_theme_stylebox_override("fill", progress_bar_stylebox_theme)
 				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show()
-				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = carrying.oil.amount / carrying.oil.maximum * 100
+				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = (carrying.oil.amount / carrying.oil.maximum) * 100
 				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show_percentage = true
 			else:	
 				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.hide()		

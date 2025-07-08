@@ -28,6 +28,9 @@ func initiate_body():
 	$Soldiers.scale = Vector2(required_scale, required_scale)
 	$BodyCollision.scale = Vector2(required_scale, required_scale)
 	$BumpCollision.scale = Vector2(required_scale, required_scale)
+	$ObstacleDetection/CollisionShape2D.shape.size.y = required_size.y
+	$ObstacleDetection/CollisionShape2D.shape.size.x = required_size.x * 2
+	$ObstacleDetection/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x
 	$HudNode.scale = required_size / max(actual_size.x, actual_size.y)
 	
 	var radar_blip_instance = load("res://effects/radar_blip.tscn").instantiate()

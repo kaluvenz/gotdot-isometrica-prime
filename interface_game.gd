@@ -15,6 +15,10 @@ var	placement_sprite = null
 var placement_blocked = null
 var placement_position = Vector2(0,0)
 
+var sound_timer: Timer
+var fade_tween: Tween
+var is_fading := false
+
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	add_to_group("nodes_interface_game")
@@ -23,6 +27,15 @@ func _ready() -> void:
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
 	
 	$GameUI/SidebarUI/HBoxContainer/VBoxContainer/Control/MinimapRect.texture = _engine.get_node("MapSubViewport").get_texture()
+	
+	# Create the timer and tween dynamically
+	sound_timer = Timer.new()
+	sound_timer.one_shot = true
+	sound_timer.wait_time = 1.0
+	sound_timer.timeout.connect(_on_sound_timeout)
+	add_child(sound_timer)
+
+	fade_tween = create_tween()	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	update_cursor()
@@ -57,7 +70,7 @@ func construct_build_options(builder, force_refresh: bool = false):
 				if builder.is_complete() and _engine.globals_get(builder.player, "money") != null and _engine.get_unit_stats(production_option).production_cost <= _engine.globals_get(builder.player, "money"):
 					button.disabled = false
 				else:
-					button.disabled = true	
+					button.disabled = true
 				# Bind the signal
 				button.connect("gui_input", Callable(self, "_on_production_button_input").bind(button))
 				# Check if this production unit is already producing this item
@@ -158,7 +171,7 @@ func _input(event):
 			get_viewport().set_input_as_handled()
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
-			print("Blocked")
+			$ErrorEffect.play()
 			get_viewport().set_input_as_handled()
 	elif placement_mode == true and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
 		clear_placement()
@@ -179,6 +192,8 @@ func _on_production_button_input(event, button):
 			button.production_unit.build_queue_item_remove(button.production_choice)
 		
 func update_funds_display(actual_funds: int):
+	if actual_funds > displayed_funds:
+		trigger_sound()
 	tween.kill()  # Cancel any running tween
 	tween = create_tween()
 	
@@ -190,6 +205,29 @@ func update_funds_display(actual_funds: int):
 		actual_funds,
 		1  # duration in seconds
 	)
+	
+func trigger_sound():
+	# If fading, stop fade and restore volume
+	if is_fading:
+		fade_tween.kill()
+		$IncomeEffect.volume_db = -10
+		is_fading = false
+
+	# Play or continue the sound
+	if not $IncomeEffect.playing:
+		$IncomeEffect.volume_db = -10  # Reset to normal volume
+		$IncomeEffect.play()
+
+	# Restart the 1s timer
+	sound_timer.start()
+	
+func _on_sound_timeout():
+	is_fading = true
+	fade_tween = create_tween()
+	fade_tween.tween_property($IncomeEffect, "volume_db", -80, 0.5)
+	await fade_tween.finished
+	$IncomeEffect.stop()
+	is_fading = false	
 	
 func update_minimap():
 	var screen_size = get_viewport().get_visible_rect().size / _root.get_node("Camera2D").zoom

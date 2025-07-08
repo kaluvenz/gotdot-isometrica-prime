@@ -6,7 +6,7 @@
 	"icon": "res://units/bowser/icon.png",
 	"types": ["mobile", "collector"],
 	"size": 160,
-	"movement_speed": 160,
+	"movement_speed": 80,
 	"movement_turn_rate": 4,
 	"health": 600,
 	"weapons": [],
