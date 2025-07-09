@@ -106,7 +106,6 @@ func _ready() -> void:
 	_engine = get_tree().get_nodes_in_group("nodes_engine")[0]
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
 	_interface_game = get_tree().get_nodes_in_group("nodes_interface_game")[0]
-	
 	# All 32 bits set (default cull mask)
 	var mask = 0xFFFFFFFF
 	# Clear bit 10 (i.e., hide canvas layer 10)
@@ -156,7 +155,7 @@ func _physics_process(delta: float) -> void:
 		make_particles(delta)
 		
 		if stats.weapons.size() > 0:
-			attempt_attack(delta)
+			attempt_attack(delta)		
 
 func initiate_body():
 	var texture_size
@@ -210,7 +209,7 @@ func initiate_body():
 		$BodyCollision/CollisionShape2D.scale = Vector2(requested_size.x / 128, requested_size.x / 128)
 		var collision_area_size = $BodyCollision/CollisionShape2D.shape.get_rect().size * Vector2(requested_size.x / 128, requested_size.x / 128)
 		var calculated_entity_size = Vector2(stats.size, stats.size / dimension_scale)
-		var offest = (collision_area_size.y - calculated_entity_size.y) / 2
+		var offest = (collision_area_size.y - calculated_entity_size.y)
 		$BodyCollision.position.y -= offest
 		$BumpCollision.queue_free()
 		$BodySprite.z_index = 6
@@ -233,7 +232,11 @@ func initiate_body():
 			var oil_tiles = _map.oil_tiles.filter(func(r): return r.cell == tile_coords)
 			if oil_tiles.size() > 0 and stats.shortname == "pumpjack":
 				carrying.oil.amount = float(_map.oil_tiles[0].amount)
-				carrying.oil.maximum = float(_map.oil_tiles[0].amount)
+				carrying.oil.maximum = float(_map.oil_tiles[0].amount)	
+				
+				
+		# Reduce the size of the collider a touch to help smooth collisions		
+		$BodyCollision/CollisionShape2D.scale = $BodyCollision/CollisionShape2D.scale * 0.9		
 	else:	
 		var sprite_border_factor = 2 # Our sprites have quite a bit transparent border, so we need to shave some of it off
 		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
@@ -241,8 +244,8 @@ func initiate_body():
 		$BumpCollision/CollisionShape2D.shape.size.x = 2
 		$BumpCollision/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x / 2 + 2
 		$ObstacleDetection/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
-		$ObstacleDetection/CollisionShape2D.shape.size.x = requested_size.x
-		$ObstacleDetection/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x * 2
+		$ObstacleDetection/CollisionShape2D.shape.size.x = 2
+		$ObstacleDetection/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x
 		
 		# Turret Position
 		if stats.has('turret_offset'):
@@ -337,10 +340,7 @@ func clear_moves():
 	movement_navigation_points.clear()
 	movement_destinations.clear()
 
-func move_to_build(target):	
-	if blocked_since != null:
-		blocked_since = Time.get_ticks_msec()
-	
+func move_to_build(target):
 	build_target = target
 	
 	if target is Area2D:	
@@ -363,9 +363,6 @@ func move_to_point(point, mode):
 	if collider != null:
 		point = _engine.get_closest_corner_on_collision_shape(collider, global_position)
 		
-	if blocked_since != null:
-		blocked_since = Time.get_ticks_msec()
-	
 	if related_template != null:
 		remove_child(related_template)
 		related_template.queue_free()
@@ -385,45 +382,28 @@ func move_to_point(point, mode):
 		play_sound("move")
 				
 func fix_blocked(delta: float):
-	if blocked_maneuver.type == null and blocked_since != null:
-		if blocked_since < Time.get_ticks_msec() - 8000:
-			#print("Blocked for 8s - cancelling move")
-			#movement_navigation_points.clear()
-			#movement_destinations.clear()
-			#$NavAgent.target_position = global_position
-			#is_moving = false
-			pass
-		elif blocked_since < Time.get_ticks_msec() - 5000 and movement_navigation_points.size() > 0:
-			#blocked_maneuver.type = "unblock_method_3"
-			#blocked_maneuver.point = movement_navigation_points[0]
-			#blocked_maneuver.until = Time.get_ticks_msec() + 3000
-			#print("Blocked for 5s - attempting unblock method 3")
-			pass		
-		elif blocked_since < Time.get_ticks_msec() - 3000 or (blocked_since < Time.get_ticks_msec() - 1000 and blocked_by.filter(func(u): return u.stats.types.has("structure")).size() > 0):
-			var left_offset = Vector2.RIGHT.rotated(rotation + PI / 2) * 50
-			var left_point = global_position + left_offset
-			blocked_maneuver.type = "unblock_method_2"
-			blocked_maneuver.point = left_point
-			blocked_maneuver.until = Time.get_ticks_msec() + 2000
-			print("Blocked for 3s - attempting unblock method 2")
-			pass
-		elif blocked_since < Time.get_ticks_msec() - 1000:		
-			blocked_maneuver.type = "unblock_method_1"
-			blocked_maneuver.until = Time.get_ticks_msec() + 2000
-			print("Blocked for 1s - attempting unblock method 1")
-			pass
-		else:		
-			pass			
-	else:
-		if blocked_maneuver.until < Time.get_ticks_msec():
-			blocked_maneuver.type = null
-		else:
-			if blocked_maneuver.type == "unblock_method_1":
-				unblock_method_1(delta)
-			elif blocked_maneuver.type == "unblock_method_2":
-				unblock_method_2(delta)
-			elif blocked_maneuver.type == "unblock_method_3":
-				unblock_method_3(delta)								
+	var time_wait = 0
+	var time_push = 1000
+	var time_abandon = 4000
+	var time_retry = 10000
+	var time_now = Time.get_ticks_msec()
+	
+	if time_now - blocked_since >= time_retry:		
+		#print("Blocked for ", int(time_now - blocked_since), "ms -> retry")
+		blocked_since = time_now
+	elif time_now - blocked_since >= time_abandon:		
+		#print("Blocked for ", int(time_now - blocked_since), "ms -> abandoning")
+		# Sets a new nav point directly behind us, so we rotate, move there and recalculate
+		unblock_method_2()
+		pass
+	elif time_now - blocked_since >= time_push:	
+		#print("Blocked for ", int(time_now - blocked_since), "ms -> pushing")
+		# Attempts a push
+		unblock_method_1(delta)		
+		pass
+	elif time_now - blocked_since >= time_wait:		
+		#print("Blocked for ", int(time_now - blocked_since), "ms -> waiting")
+		pass			
 				
 func move_unit(delta: float):	
 	var target_position = null	
@@ -447,7 +427,7 @@ func move_unit(delta: float):
 		rotate_towards_position(target_position, stats.movement_turn_rate * delta)
 	else:
 		if blocked_by.size() > 0:
-			return true
+			return false
 		var to_target = target_position - global_position
 		var desired_angle = to_target.angle()	
 		var angle_diff = wrapf(desired_angle - rotation, -PI, PI)
@@ -796,8 +776,10 @@ func _on_bump_collision_area_entered(area: Area2D) -> void:
 			if not blocked_by.has(impassable):
 				#print(ref, " blocked by ", impassable.ref)
 				blocked_by.push_back(impassable)
+				$BlockTimer.stop()
 				if blocked_since == null:
 					blocked_since = Time.get_ticks_msec()
+					
 
 
 func _on_bump_collision_area_exited(area: Area2D) -> void:
@@ -810,29 +792,36 @@ func _on_bump_collision_area_exited(area: Area2D) -> void:
 			#print(ref, " unblocked from ", impassable.ref)
 			blocked_by.pop_at(blocked_by.find(impassable))
 			if blocked_by.size() == 0:
-				blocked_since = null
+				$BlockTimer.start(1)
+				
+func _on_block_timer_timeout() -> void:
+	blocked_since = null
 				
 func _on_obstacle_detection_area_entered(area: Area2D) -> void:
-	var obstacle = area.get_parent()
-	print(area.name, " ", movement_destinations.size(), " ", is_obstacle_moving_away(obstacle), " ", obstacle.stats.types.has("structure"), " moving: ", obstacle.is_moving, " velocity: ", obstacle.velocity)
+	var obstacle = area.get_parent()	
 	if area.name == "BodyCollision" and movement_destinations.size() > 0 and not is_obstacle_moving_away(obstacle) and not obstacle.stats.types.has("structure"):
 		if global_position.distance_to(movement_destinations[0]) > global_position.distance_to(obstacle.global_position):
 			var avoidance_point = get_avoidance_point(obstacle)
-			movement_avoidence_point = avoidance_point	
-			print(obstacle, " in path, plotting avoidance: ", avoidance_point)
-			_root._debug_draw(avoidance_point)
+			movement_avoidence_point = avoidance_point				
+			#_root._debug_draw(avoidance_point)
 				
 func get_avoidance_point(obstacle: Node2D) -> Vector2:
 	var avoid_distance := 100.0
+	var avoidance_point
 
 	# Vector from your unit to the obstacle
 	var to_obstacle := global_position - obstacle.global_position
 	
 	# Perpendicular to the direction from unit to obstacle (to get a "left" offset)
 	var left_offset := Vector2(-to_obstacle.y, to_obstacle.x).normalized() * avoid_distance
+	var right_offset := Vector2(to_obstacle.y, to_obstacle.x).normalized() * avoid_distance
 	
 	# Target a point to the *left side* of the obstacle
-	var avoidance_point := obstacle.global_position + left_offset
+	avoidance_point = obstacle.global_position + left_offset
+	if _engine.is_point_inside_area(avoidance_point, "BodyCollision") != null:
+		# Try a point to the *right side* of the obstacle
+		avoidance_point = obstacle.global_position + right_offset
+	
 
 	return avoidance_point				
 				
@@ -847,7 +836,7 @@ func is_obstacle_moving_away(obstacle: Node2D) -> bool:
 func apply_external_push(push_vector: Vector2) -> void:
 	# If this unit is not currently moving, nudge it
 	#if velocity.length() < 1.0:
-	global_position += push_vector
+		global_position += push_vector
 		
 func unblock_method_1(delta: float) -> void:
 	var forward = Vector2.RIGHT.rotated(rotation)
@@ -857,16 +846,13 @@ func unblock_method_1(delta: float) -> void:
 	push_vector *= delta
 	
 	for other_unit in blocked_by:
-		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and not other_unit.stats.types.has("immobile") and other_unit.blocked_by.size() == 0:
-			other_unit.apply_external_push(push_vector)	
+		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and other_unit.blocked_by.size() == 0:
+			if not other_unit.stats.types.has("immobile"):
+				other_unit.apply_external_push(push_vector)
 			
-func unblock_method_2(delta: float) -> void:
-	var max_step = stats.movement_turn_rate * delta
-	var to_target = (blocked_maneuver.point - global_position).normalized()
-	var target_angle = to_target.angle()
-	var angle_diff = wrapf(target_angle - rotation, -PI, PI)
-	rotation += clamp(angle_diff, -max_step, max_step)
-	update_facing()
+func unblock_method_2() -> void:
+	var behind_point = global_position - Vector2.RIGHT.rotated(rotation) * 200
+	movement_navigation_points.push_front(behind_point)
 	
 func unblock_method_3(delta: float) -> void:	
 	global_position += (global_position - blocked_maneuver.point) * delta
@@ -1025,4 +1011,4 @@ func _on_body_sprite_animation_looped() -> void:
 	if stats.types.has("builder"):
 		if assistings.filter(func(u): return u.player == player and u.is_complete() == false).size() == 0:
 			$BodySprite.stop()
-			$ShadowSprite.stop()	
+			$ShadowSprite.stop()

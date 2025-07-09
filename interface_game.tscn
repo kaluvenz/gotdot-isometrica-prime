@@ -26,15 +26,20 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="MessageUI" type="Control" parent="GameUI"]
+[node name="TabContainer" type="TabContainer" parent="GameUI"]
+custom_minimum_size = Vector2(256, 192)
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+current_tab = 0
+
+[node name="MessageUI" type="Control" parent="GameUI/TabContainer"]
 clip_contents = true
 custom_minimum_size = Vector2(256, 192)
-layout_mode = 1
-anchors_preset = 0
-offset_right = 256.0
-offset_bottom = 128.0
+layout_mode = 2
+metadata/_tab_index = 0
 
-[node name="HBoxContainer" type="HBoxContainer" parent="GameUI/MessageUI"]
+[node name="HBoxContainer" type="HBoxContainer" parent="GameUI/TabContainer/MessageUI"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -42,23 +47,23 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MarginContainerLeft" type="MarginContainer" parent="GameUI/MessageUI/HBoxContainer"]
+[node name="MarginContainerLeft" type="MarginContainer" parent="GameUI/TabContainer/MessageUI/HBoxContainer"]
 layout_mode = 2
 
-[node name="MessageContainer" type="VBoxContainer" parent="GameUI/MessageUI/HBoxContainer"]
+[node name="MessageContainer" type="VBoxContainer" parent="GameUI/TabContainer/MessageUI/HBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="MarginContainerTop" type="MarginContainer" parent="GameUI/MessageUI/HBoxContainer/MessageContainer"]
+[node name="MarginContainerTop" type="MarginContainer" parent="GameUI/TabContainer/MessageUI/HBoxContainer/MessageContainer"]
 layout_mode = 2
 
-[node name="MessageContainerOld" type="Panel" parent="GameUI/MessageUI/HBoxContainer"]
+[node name="MessageContainerOld" type="Panel" parent="GameUI/TabContainer/MessageUI/HBoxContainer"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 
-[node name="MessagesScroll" type="ScrollContainer" parent="GameUI/MessageUI/HBoxContainer/MessageContainerOld"]
+[node name="MessagesScroll" type="ScrollContainer" parent="GameUI/TabContainer/MessageUI/HBoxContainer/MessageContainerOld"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -67,11 +72,33 @@ grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 3
 
-[node name="Messages" type="VBoxContainer" parent="GameUI/MessageUI/HBoxContainer/MessageContainerOld/MessagesScroll"]
+[node name="Messages" type="VBoxContainer" parent="GameUI/TabContainer/MessageUI/HBoxContainer/MessageContainerOld/MessagesScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="MarginContainerRight" type="MarginContainer" parent="GameUI/MessageUI/HBoxContainer"]
+[node name="MarginContainerRight" type="MarginContainer" parent="GameUI/TabContainer/MessageUI/HBoxContainer"]
+layout_mode = 2
+
+[node name="Objectives" type="Control" parent="GameUI/TabContainer"]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="HBoxContainer" type="HBoxContainer" parent="GameUI/TabContainer/Objectives"]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="MarginContainer" type="MarginContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer"]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer"]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="MarginContainer2" type="MarginContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer"]
 layout_mode = 2
 
 [node name="SidebarUI" type="Control" parent="GameUI"]
@@ -232,6 +259,6 @@ volume_db = -10.0
 stream = ExtResource("8_34ltr")
 volume_db = -15.0
 
-[connection signal="mouse_entered" from="GameUI/MessageUI" to="." method="_on_message_ui_mouse_entered"]
-[connection signal="mouse_exited" from="GameUI/MessageUI" to="." method="_on_message_ui_mouse_exited"]
+[connection signal="mouse_entered" from="GameUI/TabContainer/MessageUI" to="." method="_on_message_ui_mouse_entered"]
+[connection signal="mouse_exited" from="GameUI/TabContainer/MessageUI" to="." method="_on_message_ui_mouse_exited"]
 [connection signal="gui_input" from="GameUI/SidebarUI/HBoxContainer/VBoxContainer/Control/TextureRect" to="." method="_on_texture_rect_gui_input"]

@@ -29,7 +29,7 @@ func initiate_body():
 	$BodyCollision.scale = Vector2(required_scale, required_scale)
 	$BumpCollision.scale = Vector2(required_scale, required_scale)
 	$ObstacleDetection/CollisionShape2D.shape.size.y = required_size.y
-	$ObstacleDetection/CollisionShape2D.shape.size.x = required_size.x * 2
+	$ObstacleDetection/CollisionShape2D.shape.size.x = 2
 	$ObstacleDetection/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x
 	$HudNode.scale = required_size / max(actual_size.x, actual_size.y)
 	
@@ -144,55 +144,6 @@ func sync_turret(delta):
 	
 func make_particles(delta):
 	pass		
-
-func _on_nav_agent_path_changed() -> void:	
-	#print("Nav Agent Path Change", $NavAgent.get_current_navigation_path())
-	movement_navigation_points.clear()
-	for waypoint in $NavAgent.get_current_navigation_path():
-		movement_navigation_points.push_back(waypoint)
-
-func _on_nav_agent_waypoint_reached(details: Dictionary) -> void:
-	#print("Nav Agent Waypoint Reached")	
-	if movement_navigation_points.has(details.position):
-		var apos = movement_navigation_points.find(details.position)
-		movement_navigation_points.pop_at(apos)
-
-func _on_nav_agent_target_reached() -> void:
-	#print("Nav Agent Target Reached")
-	movement_navigation_points.clear()
-	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
-	if stats.sounds_move.has($SoundEffectMechanical.stream) and $SoundEffectMechanical.playing == true:
-		$SoundEffectMechanical.stop()
-		
-func _on_nav_agent_navigation_finished() -> void:
-	#print("Nav Agent Target Finished")
-	movement_navigation_points.clear()
-	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
-	if stats.sounds_move.has($SoundEffectMechanical.stream) and $SoundEffectMechanical.playing == true:
-		$SoundEffectMechanical.stop()	
-	
-func _on_bump_collision_area_entered(area: Area2D) -> void:
-	var impassable = area.get_parent()
-	if area.name == "BodyCollision":
-		# If we just spawned, we ignore factory collision
-		if collision_bypassed_until_exit_from != impassable:
-			if not blocked_by.has(impassable):
-				#print(ref, " blocked by ", impassable.ref)
-				blocked_by.push_back(impassable)
-				if blocked_since == null:
-					blocked_since = Time.get_ticks_msec()
-
-func _on_bump_collision_area_exited(area: Area2D) -> void:
-	var impassable = area.get_parent()
-	if area.name == "BodyCollision":
-		# If we exited the factory colission, we can now collide with it
-		if collision_bypassed_until_exit_from == impassable:
-			collision_bypassed_until_exit_from = null
-		if blocked_by.has(impassable):
-			#print(ref, " unblocked from ", impassable.ref)
-			blocked_by.pop_at(blocked_by.find(impassable))
-			if blocked_by.size() == 0:
-				blocked_since = null	
 				
 func conduct_fireplan(weapon, target):
 	if Time.get_ticks_msec() / 1000.0 - last_attack_time[weapon.name] >= weapon.reload:
@@ -249,3 +200,4 @@ func death():
 func on_override_animation_finished(animator, body, node):
 	node.animation_override.erase(body)
 	animator.animation_finished.disconnect(on_override_animation_finished)
+			

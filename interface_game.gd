@@ -7,8 +7,8 @@ var valid_cursors = ["move", "attack", "select", "repair"]
 var display_build_options_for = null
 @onready var tween := create_tween()
 @onready var money_label := $GameUI/SidebarUI/HBoxContainer/VBoxContainer/RichTextLabel
-@onready var message_holder := $GameUI/MessageUI/HBoxContainer/MessageContainer
-@onready var message_history_holder := $GameUI/MessageUI/HBoxContainer/MessageContainerOld
+@onready var message_holder := $GameUI/TabContainer/MessageUI/HBoxContainer/MessageContainer
+@onready var message_history_holder := $GameUI/TabContainer/MessageUI/HBoxContainer/MessageContainerOld
 @export var message_scene: PackedScene
 var displayed_funds := 0
 var	placement_mode = false
