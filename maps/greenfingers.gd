@@ -17,6 +17,9 @@ func _setup():
 	_has_run_setup = true
 	
 	_engine.spawn_unit(_engine.PLAYER, Vector2(128,128), "hq")
+	_engine.spawn_unit(_engine.PLAYER, Vector2(256,128), "squad_basic")
+	_engine.spawn_unit(_engine.PLAYER, Vector2(384,128), "squad_basic")
+	_engine.spawn_unit(_engine.PLAYER, Vector2(512,128), "squad_basic")
 	_engine.spawn_unit(2, Vector2(0,600), "tank_medium")
 	_engine.spawn_unit(2, Vector2(100,600), "tank_medium")
 	_engine.spawn_unit(2, Vector2(200,400), "tank_medium")

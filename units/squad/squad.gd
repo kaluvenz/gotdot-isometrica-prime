@@ -249,4 +249,3 @@ func death():
 func on_override_animation_finished(animator, body, node):
 	node.animation_override.erase(body)
 	animator.animation_finished.disconnect(on_override_animation_finished)
-			

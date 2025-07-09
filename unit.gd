@@ -45,7 +45,7 @@ var assisters = []
 var assistings = []
 var progress := 0.0
 var gather_cooldown = 1000
-var gather_amount = 200
+var gather_amount := 200.0
 var health := 100.0
 var is_dead := false
 var is_moving := false
@@ -128,7 +128,7 @@ func _ready() -> void:
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	calculate_statuses()
-	update_hud()
+	update_hud(delta)
 	
 	if target_current != null and (not is_instance_valid(target_current) or target_current.is_dead == true):
 		target_current = null
@@ -147,6 +147,7 @@ func _physics_process(delta: float) -> void:
 					fix_blocked(delta)
 			else:
 				is_moving = false
+				velocity = Vector2.ZERO
 		
 		if stats.weapons.filter(func(w): return w.type == "turret").size() > 0:
 			align_turret(delta)
@@ -231,8 +232,8 @@ func initiate_body():
 			tilemap.set_cell(tile_coords, 0, Vector2(2,7))
 			var oil_tiles = _map.oil_tiles.filter(func(r): return r.cell == tile_coords)
 			if oil_tiles.size() > 0 and stats.shortname == "pumpjack":
-				carrying.oil.amount = _map.oil_tiles[0].amount	
-				carrying.oil.maximum = _map.oil_tiles[0].amount	
+				carrying.oil.amount = float(_map.oil_tiles[0].amount)
+				carrying.oil.maximum = float(_map.oil_tiles[0].amount)
 	else:	
 		var sprite_border_factor = 2 # Our sprites have quite a bit transparent border, so we need to shave some of it off
 		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
@@ -336,8 +337,7 @@ func clear_moves():
 	movement_navigation_points.clear()
 	movement_destinations.clear()
 
-func move_to_build(target):
-	
+func move_to_build(target):	
 	if blocked_since != null:
 		blocked_since = Time.get_ticks_msec()
 	
@@ -346,11 +346,11 @@ func move_to_build(target):
 	if target is Area2D:	
 		movement_navigation_points.clear()
 		movement_destinations.clear()
-		movement_destinations.push_front(target.global_position)		
+		movement_destinations.push_front(_engine.get_closest_corner_on_collision_shape(target, global_position))		
 	elif target.is_in_group("entities_unit"):	
 		movement_navigation_points.clear()
 		movement_destinations.clear()
-		movement_destinations.push_front(target.global_position)		
+		movement_destinations.push_front(_engine.get_closest_corner_on_collision_shape(target.get_node("BodyCollision"), global_position))		
 	
 	# If we have multiple units selected, we only play these sounds if we are the first unit of each type
 	var matching_type_units = _engine.units.filter(func(u): return u.player == player and u.selected == true and u.stats.shortname == stats.shortname)	
@@ -359,7 +359,10 @@ func move_to_build(target):
 		play_sound("move")	
 
 func move_to_point(point, mode):
-	
+	var collider = _engine.is_point_inside_area(point, "BodyCollision")
+	if collider != null:
+		point = _engine.get_closest_corner_on_collision_shape(collider, global_position)
+		
 	if blocked_since != null:
 		blocked_since = Time.get_ticks_msec()
 	
@@ -384,17 +387,17 @@ func move_to_point(point, mode):
 func fix_blocked(delta: float):
 	if blocked_maneuver.type == null and blocked_since != null:
 		if blocked_since < Time.get_ticks_msec() - 8000:
-			print("Blocked for 8s - cancelling move")
-			movement_navigation_points.clear()
-			movement_destinations.clear()
-			$NavAgent.target_position = global_position
-			is_moving = false
+			#print("Blocked for 8s - cancelling move")
+			#movement_navigation_points.clear()
+			#movement_destinations.clear()
+			#$NavAgent.target_position = global_position
+			#is_moving = false
 			pass
 		elif blocked_since < Time.get_ticks_msec() - 5000 and movement_navigation_points.size() > 0:
-			blocked_maneuver.type = "unblock_method_3"
-			blocked_maneuver.point = movement_navigation_points[0]
-			blocked_maneuver.until = Time.get_ticks_msec() + 3000
-			print("Blocked for 5s - attempting unblock method 3")
+			#blocked_maneuver.type = "unblock_method_3"
+			#blocked_maneuver.point = movement_navigation_points[0]
+			#blocked_maneuver.until = Time.get_ticks_msec() + 3000
+			#print("Blocked for 5s - attempting unblock method 3")
 			pass		
 		elif blocked_since < Time.get_ticks_msec() - 3000 or (blocked_since < Time.get_ticks_msec() - 1000 and blocked_by.filter(func(u): return u.stats.types.has("structure")).size() > 0):
 			var left_offset = Vector2.RIGHT.rotated(rotation + PI / 2) * 50
@@ -422,13 +425,11 @@ func fix_blocked(delta: float):
 			elif blocked_maneuver.type == "unblock_method_3":
 				unblock_method_3(delta)								
 				
-func move_unit(delta: float):
-	#if blocked_by.size() > 0:
-		#return true
-	
+func move_unit(delta: float):	
 	var target_position = null	
 	if movement_avoidence_point != null:
 		target_position = movement_avoidence_point 
+		is_moving = true
 	elif movement_navigation_points.size() == 0 and movement_destinations.size() > 0:
 		#print("No Nav, Has Path")
 		$NavAgent.target_position = movement_destinations[0]
@@ -442,23 +443,28 @@ func move_unit(delta: float):
 		target_position = movement_navigation_points[0]
 		$NavAgent.get_next_path_position()
 
-	var to_target = target_position - global_position
-	var desired_angle = to_target.angle()	
-	var angle_diff = wrapf(desired_angle - rotation, -PI, PI)
-	var max_turn = stats.movement_turn_rate * delta
-	rotation += clamp(angle_diff, -max_turn, max_turn)
-	var move_dir = Vector2.RIGHT.rotated(rotation)
-	velocity = move_dir * stats.movement_speed	
-	$NavAgent.set_velocity(velocity)
-	global_position += velocity * delta
-	update_facing()
-	if movement_avoidence_point != null:
-		if global_position.distance_to(movement_avoidence_point) < 20:
-			movement_avoidence_point = null
-			if movement_navigation_points.size() > 0:
-				$NavAgent.target_position = movement_destinations[0]
-				$NavAgent.get_next_path_position()
-	
+	if not is_facing_position(self, target_position, 45):
+		rotate_towards_position(target_position, stats.movement_turn_rate * delta)
+	else:
+		if blocked_by.size() > 0:
+			return true
+		var to_target = target_position - global_position
+		var desired_angle = to_target.angle()	
+		var angle_diff = wrapf(desired_angle - rotation, -PI, PI)
+		var max_turn = stats.movement_turn_rate * delta
+		rotation += clamp(angle_diff, -max_turn, max_turn)
+		var move_dir = Vector2.RIGHT.rotated(rotation)
+		velocity = move_dir * stats.movement_speed	
+		$NavAgent.set_velocity(velocity)
+		global_position += velocity * delta
+		update_facing()
+		if movement_avoidence_point != null:
+			if global_position.distance_to(movement_avoidence_point) < 20:
+				movement_avoidence_point = null
+				if movement_navigation_points.size() > 0:
+					$NavAgent.target_position = movement_destinations[0]
+					$NavAgent.get_next_path_position()
+		
 	return true	
 		
 func rotate_towards_target(target: Node2D, max_step: float) -> void:
@@ -506,7 +512,7 @@ func calculate_statuses():
 			if statuses.has("building"):
 				statuses.erase("building")		
 		
-func update_hud():
+func update_hud(delta = 0):
 	$HudNode.rotation_degrees = 360 - rotation_degrees
 	$HudNode/Control/HBoxContainer/VBoxContainer/Health.value = health / stats.health * 100
 	if construction_progress >= 0 and construction_progress < 100:
@@ -520,9 +526,9 @@ func update_hud():
 			if carrying.has("oil") and carrying.oil.amount > 0 and carrying.oil.maximum > 0:
 				if $HudNode/Control/HBoxContainer/VBoxContainer/Progress.get_theme_stylebox("fill") != progress_bar_stylebox_theme:
 					$HudNode/Control/HBoxContainer/VBoxContainer/Progress.add_theme_stylebox_override("fill", progress_bar_stylebox_theme)
+					$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show_percentage = true
 				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show()
-				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = (carrying.oil.amount / carrying.oil.maximum) * 100
-				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.show_percentage = true
+				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.value = float((carrying.oil.amount / carrying.oil.maximum) * 100)
 			else:	
 				$HudNode/Control/HBoxContainer/VBoxContainer/Progress.hide()		
 			
@@ -633,8 +639,8 @@ func no_orders(delta):
 	
 	# Autoharvest
 	if stats.has("carry_max") and movement_destinations.size() == 0 and stats.carry_max > 0:
-		var local_pumpjacks = assistings.filter(func(u): return u.stats.shortname == "pumpjack" and u.carrying.oil.amount > 0)
-		var local_warehouses = assistings.filter(func(u): return u.stats.shortname == "warehouse")
+		var local_pumpjacks = assistings.filter(func(u): return u.stats.shortname == "pumpjack" and u.carrying.oil.amount > 0 and u.is_complete())
+		var local_warehouses = assistings.filter(func(u): return u.stats.shortname == "hq" and u.is_complete())
 		if local_pumpjacks.size() > 0 and carrying.oil.amount < stats.carry_max:
 			# drink
 			gather(local_pumpjacks[0])
@@ -643,13 +649,13 @@ func no_orders(delta):
 			deliver(local_warehouses[0])
 		elif carrying.oil.amount <= stats.carry_max / 2:
 			# go to drink
-			var friendly_pumpjacks = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "pumpjack" and u.carrying.oil.amount > 0)
+			var friendly_pumpjacks = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "pumpjack" and u.carrying.oil.amount > 0 and u.is_complete())
 			if friendly_pumpjacks.size() > 0:
 				friendly_pumpjacks.sort_custom(func(a, b): return a.global_position.distance_to(global_position) < b.global_position.distance_to(global_position))
 				move_to_point(friendly_pumpjacks[0].global_position, MOVE_MODE_REPLACE)
 		elif carrying.oil.amount > stats.carry_max / 2:
 			# go to pour
-			var friendly_warehouses = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "warehouse")
+			var friendly_warehouses = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "hq" and u.is_complete())
 			if friendly_warehouses.size() > 0:
 				friendly_warehouses.sort_custom(func(a, b): return a.global_position.distance_to(global_position) < b.global_position.distance_to(global_position))
 				move_to_point(friendly_warehouses[0].global_position, MOVE_MODE_REPLACE)
@@ -693,7 +699,21 @@ func is_facing_target(entity, target: Node2D, tolerance_degrees: float = 5.0) ->
 	var to_target = (target.global_position - entity.global_position).normalized()
 	var forward = Vector2.RIGHT.rotated(entity.global_rotation)
 	var angle_diff = rad_to_deg(forward.angle_to(to_target))
-	return abs(angle_diff) <= tolerance_degrees		
+	return abs(angle_diff) <= tolerance_degrees
+	
+func is_facing_position(entity, pos: Vector2, tolerance_degrees: float = 5.0) -> bool:
+	var to_target = (pos - entity.global_position).normalized()
+	var forward = Vector2.RIGHT.rotated(entity.global_rotation)
+	var angle_diff = rad_to_deg(forward.angle_to(to_target))
+	return abs(angle_diff) <= tolerance_degrees			
+	
+func rotate_towards_position(pos: Vector2, max_step: float) -> void:
+	var to_target = (pos - global_position).normalized()
+	var target_angle = to_target.angle()
+	var angle_diff = wrapf(target_angle - rotation, -PI, PI)
+		
+	rotation += clamp(angle_diff, -max_step, max_step)
+	update_facing()	
 	
 func initiate_stats():
 	health = stats.health
@@ -741,25 +761,29 @@ func play_sound(type):
 
 
 func _on_nav_agent_path_changed() -> void:	
-	#print("Nav Agent Path Change", $NavAgent.get_current_navigation_path())
+	if $NavAgent.debug_enabled == true:
+		print("Nav Agent Path Change", $NavAgent.get_current_navigation_path())
 	movement_navigation_points.clear()
 	for waypoint in $NavAgent.get_current_navigation_path():
 		movement_navigation_points.push_back(waypoint)
 
 func _on_nav_agent_waypoint_reached(details: Dictionary) -> void:
-	#print("Nav Agent Waypoint Reached")	
+	if $NavAgent.debug_enabled == true:
+		print("Nav Agent Waypoint Reached")	
 	if movement_navigation_points.has(details.position):
 		var apos = movement_navigation_points.find(details.position)
 		movement_navigation_points.pop_at(apos)
 
 func _on_nav_agent_target_reached() -> void:
-	#print("Nav Agent Target Reached")
+	if $NavAgent.debug_enabled == true:
+		print("Nav Agent Target Reached")
 	movement_navigation_points.clear()
 	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
 	is_moving = false
 
 func _on_nav_agent_navigation_finished() -> void:
-	#print("Nav Agent Target Finished")
+	if $NavAgent.debug_enabled == true:
+		print("Nav Agent Target Finished")
 	movement_navigation_points.clear()
 	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
 	is_moving = false
@@ -790,12 +814,13 @@ func _on_bump_collision_area_exited(area: Area2D) -> void:
 				
 func _on_obstacle_detection_area_entered(area: Area2D) -> void:
 	var obstacle = area.get_parent()
+	print(area.name, " ", movement_destinations.size(), " ", is_obstacle_moving_away(obstacle), " ", obstacle.stats.types.has("structure"), " moving: ", obstacle.is_moving, " velocity: ", obstacle.velocity)
 	if area.name == "BodyCollision" and movement_destinations.size() > 0 and not is_obstacle_moving_away(obstacle) and not obstacle.stats.types.has("structure"):
 		if global_position.distance_to(movement_destinations[0]) > global_position.distance_to(obstacle.global_position):
 			var avoidance_point = get_avoidance_point(obstacle)
 			movement_avoidence_point = avoidance_point	
-			#print(obstacle, " in path, plotting avoidance: ", avoidance_point)
-			#_root._debug_draw(avoidance_point)
+			print(obstacle, " in path, plotting avoidance: ", avoidance_point)
+			_root._debug_draw(avoidance_point)
 				
 func get_avoidance_point(obstacle: Node2D) -> Vector2:
 	var avoid_distance := 100.0

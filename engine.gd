@@ -400,6 +400,7 @@ func stamp_blueprint(shortname, constructor, build_pos, incoming_sprite):
 	var texture_size = incoming_sprite.texture.get_size()
 	var sprite_size = texture_size * incoming_sprite.scale	
 	var stamp_template_shape = CollisionShape2D.new()
+	stamp_template_shape.name = "CollisionShape2D"
 	var stamp_template_circle = CircleShape2D.new()	
 	stamp_template_circle.radius = max(sprite_size.x, sprite_size.y) / 2
 	stamp_template_shape.shape = stamp_template_circle
@@ -451,11 +452,11 @@ func process_construction(delta):
 				get_tree().get_nodes_in_group("nodes_interface_game")[0].update_build_options(true)
 			
 func process_income(delta):
-	var warehouses = units.filter(func(u): return u.stats.shortname == "warehouse" and u.carrying.oil.amount > 0)
-	for warehouse in warehouses:
-		var income = warehouse.carrying.oil.amount
-		warehouse.carrying.oil.amount = 0
-		transactions.push_back({"player": warehouse.player, "type": "deposit", "value": income})
+	var hqs = units.filter(func(u): return u.stats.shortname == "hq" and u.carrying.oil.amount > 0)
+	for hq in hqs:
+		var income = hq.carrying.oil.amount
+		hq.carrying.oil.amount = 0
+		transactions.push_back({"player": hq.player, "type": "deposit", "value": income})
 			
 			
 func play_sound(type):
@@ -504,3 +505,63 @@ func player_number_outstanding_requirements(player, shortname):
 			return requirements
 	else:
 		return []
+		
+func is_point_inside_area(point: Vector2, area_name: String) -> Area2D:
+	var space_state = get_world_2d().direct_space_state
+	var params = PhysicsPointQueryParameters2D.new()
+	params.position = point
+	params.collide_with_areas = true
+	var results = space_state.intersect_point(params, 32)
+	for result in results:
+		var area = result.get("collider")
+		if area and area.name == area_name:
+			return area # Return the Area2D node if it matches
+	return null
+	
+func get_closest_corner_on_collision_shape(area: Area2D, point: Vector2) -> Vector2:
+	var shape_node := area.get_node_or_null("CollisionShape2D")
+	if not shape_node:
+		print("no shape node")
+		return point
+
+	var shape = shape_node.shape
+	if shape == null:
+		print("no shape")
+		return point
+
+	var corners: PackedVector2Array = []
+	var shape_transform = shape_node.global_transform
+
+	if shape is RectangleShape2D:
+		var extents = shape.size * 0.5
+		corners = [
+			Vector2(-extents.x, -extents.y),
+			Vector2(extents.x, -extents.y),
+			Vector2(extents.x, extents.y),
+			Vector2(-extents.x, extents.y),
+		]
+	elif shape is ConvexPolygonShape2D:
+		corners = shape.points
+	elif shape is CircleShape2D:
+		var center = shape_transform.origin
+		var dir = point - center
+		if dir.length() == 0:
+			return center # fallback if directly in the center
+		# For circles we want to go just inside them (half radius)	
+		#return center + dir.normalized() * shape.radius		
+		return center + dir.normalized() * (shape.radius / 2)		
+	else:
+		return point # Unsupported shape
+
+	var transform = shape_node.global_transform
+	var closest_corner = point
+	var min_dist_sq = INF
+
+	for corner in corners:
+		var world_pos = transform * corner
+		var dist_sq = point.distance_squared_to(world_pos)
+		if dist_sq < min_dist_sq:
+			min_dist_sq = dist_sq
+			closest_corner = world_pos
+
+	return closest_corner
