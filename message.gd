@@ -1,6 +1,6 @@
 extends RichTextLabel
 var content := {}
-var duration := 5.0
+var duration := 0.0
 var prepend = "[font_size=12]"
 var append = "[/font_size]"
 
@@ -8,7 +8,8 @@ var append = "[/font_size]"
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	
-	$Timer.start(duration)
+	if duration > 0.0:
+		$Timer.start(duration)
 	text = prepend + content.message + append
 
 

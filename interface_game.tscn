@@ -27,7 +27,8 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="MessageUI" type="Control" parent="GameUI"]
-custom_minimum_size = Vector2(256, 0)
+clip_contents = true
+custom_minimum_size = Vector2(256, 192)
 layout_mode = 1
 anchors_preset = 0
 offset_right = 256.0
@@ -50,6 +51,25 @@ size_flags_horizontal = 3
 
 [node name="MarginContainerTop" type="MarginContainer" parent="GameUI/MessageUI/HBoxContainer/MessageContainer"]
 layout_mode = 2
+
+[node name="MessageContainerOld" type="Panel" parent="GameUI/MessageUI/HBoxContainer"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="MessagesScroll" type="ScrollContainer" parent="GameUI/MessageUI/HBoxContainer/MessageContainerOld"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+
+[node name="Messages" type="VBoxContainer" parent="GameUI/MessageUI/HBoxContainer/MessageContainerOld/MessagesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="MarginContainerRight" type="MarginContainer" parent="GameUI/MessageUI/HBoxContainer"]
 layout_mode = 2
@@ -212,4 +232,6 @@ volume_db = -10.0
 stream = ExtResource("8_34ltr")
 volume_db = -15.0
 
+[connection signal="mouse_entered" from="GameUI/MessageUI" to="." method="_on_message_ui_mouse_entered"]
+[connection signal="mouse_exited" from="GameUI/MessageUI" to="." method="_on_message_ui_mouse_exited"]
 [connection signal="gui_input" from="GameUI/SidebarUI/HBoxContainer/VBoxContainer/Control/TextureRect" to="." method="_on_texture_rect_gui_input"]

@@ -931,7 +931,7 @@ func build_queue_item_add(shortname, related_button = null):
 			"button": related_button
 		})
 	else:
-		#insufficient funds
+		_interface_game.post_message(_interface_game.craft_message("NOT_ENOUGH_FUNDS", "error"))
 		pass
 	
 func build_queue_item_remove(shortname):

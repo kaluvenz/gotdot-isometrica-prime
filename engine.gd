@@ -2,6 +2,8 @@ class_name GameEngine
 extends Node2D
 var game_map
 var _root
+var _map
+var _interface_game
 var units = []
 const PLAYER = 1
 const SOUND_EFFECT_COOLDOWN_MS = 3000
@@ -46,6 +48,7 @@ var global_sounds = {
 }
 @export var build_shader_material: ShaderMaterial
 var sound_effects_last = {}
+var _post_ready_run = false
 
 
 
@@ -79,9 +82,18 @@ func _ready() -> void:
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	
+	if _post_ready_run == false:
+		_post_ready()
+		_post_ready_run = true
+	
 	process_transactions(delta)
 	process_construction(delta)
 	process_income(delta)
+	
+func _post_ready():
+	_map = get_tree().get_nodes_in_group("nodes_map")[0]
+	_interface_game = get_tree().get_nodes_in_group("nodes_interface_game")[0]
+	_interface_game.post_message(_interface_game.craft_message("WELCOME", "notification"))	
 	
 func spawn_unit(player, pos: Vector2, shortname = null, rotation_deg = null, construction_progress = 100):
 
@@ -410,7 +422,7 @@ func stamp_blueprint(shortname, constructor, build_pos, incoming_sprite):
 					constructor.build_target = new_unit
 					constructor.clear_moves()
 				else:
-					print("Insuffient Funds")
+					_interface_game.post_message(_interface_game.craft_message("NOT_ENOUGH_FUNDS", "error"))
 				remove_child(stamp_template)
 				stamp_template.queue_free()
 	)
@@ -479,19 +491,16 @@ func subdivide_kite(corners: Array, divisions: int):
 
 	return points
 	
-func player_has_requirements(player, shortname):
+func player_number_outstanding_requirements(player, shortname):
 	if unit_catelogue[shortname].has("requires"):
 		if unit_catelogue[shortname].requires == null or unit_catelogue[shortname].requires.size() == 0:
-			return true
+			return []
 		else:
 			var requirements = unit_catelogue[shortname].requires.duplicate()
 			for requirement in unit_catelogue[shortname].requires:
 				if units.filter(func(u): return u.player == player and u.stats.shortname == requirement and u.is_complete()).size() > 0:
 					requirements.pop_at(requirements.find(requirement))
 			
-			if(requirements.size() == 0):
-				return true
-			else:
-				return false
+			return requirements
 	else:
-		return true
+		return []

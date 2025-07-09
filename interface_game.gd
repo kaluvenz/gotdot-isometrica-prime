@@ -8,6 +8,7 @@ var display_build_options_for = null
 @onready var tween := create_tween()
 @onready var money_label := $GameUI/SidebarUI/HBoxContainer/VBoxContainer/RichTextLabel
 @onready var message_holder := $GameUI/MessageUI/HBoxContainer/MessageContainer
+@onready var message_history_holder := $GameUI/MessageUI/HBoxContainer/MessageContainerOld
 @export var message_scene: PackedScene
 var displayed_funds := 0
 var	placement_mode = false
@@ -27,8 +28,9 @@ var message_types = {
 	"objective": {},
 }
 var message_presets = {
+	"WELCOME": "Welcome to Isometrica",
 	"NOT_ENOUGH_FUNDS": "Insufficent Funds",
-	"UNMET_REQUIREMENTS": "You do not meet the requirements"
+	"UNMET_REQUIREMENTS": "You do not meet the requirements (missing ___MISSING___)"
 }
 
 # Called when the node enters the scene tree for the first time.
@@ -56,10 +58,16 @@ func _process(delta: float) -> void:
 	draw_placement()
 	
 func post_message(message: Dictionary):
-	var new_message = message_scene.instantiate()
-	new_message.duration = 5.0
-	new_message.content = message
-	message_holder.add_child(new_message)
+	var live_message = message_scene.instantiate()	
+	var log_message = message_scene.instantiate()	
+	live_message.content = message
+	live_message.duration = 5.0
+	
+	log_message.content = message
+	
+	
+	message_holder.add_child(live_message)
+	message_history_holder.get_node("MessagesScroll/Messages").add_child(log_message)
 	messages.push_back(message)
 	
 func craft_message(content, type, replacements: Dictionary = {}):
@@ -69,6 +77,9 @@ func craft_message(content, type, replacements: Dictionary = {}):
 		message_text = message_presets[content]
 	else:
 		message_text = content	
+	
+	for replacement in replacements.keys():
+		message_text = message_text.replace(replacement, replacements[replacement])
 
 	if message_types.has(type):	
 		message_type = message_types[type]
@@ -111,7 +122,7 @@ func construct_build_options(builder, force_refresh: bool = false):
 					builder.is_complete() 
 					and _engine.globals_get(builder.player, "money") != null 
 					and _engine.get_unit_stats(production_option).production_cost <= _engine.globals_get(builder.player, "money")
-					and _engine.player_has_requirements(builder.player, production_option)
+					and _engine.player_number_outstanding_requirements(builder.player, production_option).size() == 0
 				):
 					button.disabled = false
 				else:
@@ -229,7 +240,8 @@ func _input(event):
 func _on_production_button_input(event, button):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
 		if button.production_unit.is_complete():
-			if _engine.player_has_requirements(button.production_unit.player, button.production_choice):
+			var outstanding_requirements = _engine.player_number_outstanding_requirements(button.production_unit.player, button.production_choice)
+			if outstanding_requirements.size() == 0:
 				if _engine.unit_catelogue[button.production_choice].types.has("structure"):				
 					start_build_template(button.production_choice, button.production_unit)
 				else:	
@@ -237,7 +249,16 @@ func _on_production_button_input(event, button):
 					_engine.play_sound("building")
 			else:
 				$ErrorEffect.play()
-				post_message(craft_message("UNMET_REQUIREMENTS", "error"))
+				var requirement_string = ""
+				var key = 0
+				var last_key = outstanding_requirements.size() - 1
+				for outstanding_requirement in outstanding_requirements:
+					requirement_string += _engine.unit_catelogue[outstanding_requirement].name
+					if key != last_key:
+						requirement_string += ", "
+					key += 1
+					
+				post_message(craft_message("UNMET_REQUIREMENTS", "error", {"___MISSING___": requirement_string}))
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
 		if _engine.unit_catelogue[button.production_choice].types.has("structure"):
 			pass
@@ -299,13 +320,17 @@ func _on_texture_rect_gui_input(event: InputEvent) -> void:
 		_root.get_node("Camera2D").position = destination_point
 		
 func start_build_template(unit_shortname, unit_construction):
-	if unit_construction.related_template != null:
-		unit_construction.remove_child(unit_construction.related_template)
-		unit_construction.related_template.queue_free()
-	placement_mode = true
-	placement_unit_shortname = unit_shortname
-	placement_unit_constructor = unit_construction
-	placement_sprite = null
+	if _engine.globals_get(unit_construction.player, "money") != null and _engine.get_unit_stats(unit_shortname).production_cost <= _engine.globals_get(unit_construction.player, "money"):
+		if unit_construction.related_template != null:
+			unit_construction.remove_child(unit_construction.related_template)
+			unit_construction.related_template.queue_free()
+		placement_mode = true
+		placement_unit_shortname = unit_shortname
+		placement_unit_constructor = unit_construction
+		placement_sprite = null
+	else:
+		post_message(craft_message("NOT_ENOUGH_FUNDS", "error"))
+		$ErrorEffect.play()
 	
 func draw_placement():
 	if placement_mode == true:
@@ -352,3 +377,13 @@ func clear_placement():
 	placement_sprite = null
 	get_viewport().set_input_as_handled()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _on_message_ui_mouse_entered() -> void:
+	message_holder.hide()
+	message_history_holder.show()
+
+
+func _on_message_ui_mouse_exited() -> void:
+	message_holder.show()
+	message_history_holder.hide()
