@@ -5,8 +5,8 @@
 	"spriteframe_animated": "res://units/tank_medium/tank_medium_hq.tres",
 	"icon": "res://units/tank_medium/icon.png",
 	"types": ["combat", "mobile"],
-	"size": 240,
-	"movement_speed": 140,
+	"size": 140,
+	"movement_speed": 100,
 	"movement_turn_rate": 5,
 	"health": 600,
 	"weapons": [

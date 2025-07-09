@@ -485,11 +485,8 @@ func player_has_requirements(player, shortname):
 			return true
 		else:
 			var requirements = unit_catelogue[shortname].requires.duplicate()
-			print(requirements)
 			for requirement in unit_catelogue[shortname].requires:
-				print("Looking for ", requirement)
 				if units.filter(func(u): return u.player == player and u.stats.shortname == requirement and u.is_complete()).size() > 0:
-					print("Found ", requirement, " removing it")
 					requirements.pop_at(requirements.find(requirement))
 			
 			if(requirements.size() == 0):

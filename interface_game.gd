@@ -7,6 +7,8 @@ var valid_cursors = ["move", "attack", "select", "repair"]
 var display_build_options_for = null
 @onready var tween := create_tween()
 @onready var money_label := $GameUI/SidebarUI/HBoxContainer/VBoxContainer/RichTextLabel
+@onready var message_holder := $GameUI/MessageUI/HBoxContainer/MessageContainer
+@export var message_scene: PackedScene
 var displayed_funds := 0
 var	placement_mode = false
 var	placement_unit_shortname = null
@@ -18,6 +20,16 @@ var placement_position = Vector2(0,0)
 var sound_timer: Timer
 var fade_tween: Tween
 var is_fading := false
+var messages = []
+var message_types = {
+	"notification": {},
+	"error": {},
+	"objective": {},
+}
+var message_presets = {
+	"NOT_ENOUGH_FUNDS": "Insufficent Funds",
+	"UNMET_REQUIREMENTS": "You do not meet the requirements"
+}
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -42,6 +54,34 @@ func _process(delta: float) -> void:
 	update_minimap()
 	update_build_options(false)
 	draw_placement()
+	
+func post_message(message: Dictionary):
+	var new_message = message_scene.instantiate()
+	new_message.duration = 5.0
+	new_message.content = message
+	message_holder.add_child(new_message)
+	messages.push_back(message)
+	
+func craft_message(content, type, replacements: Dictionary = {}):
+	var message_text
+	var message_type
+	if message_presets.has(content):
+		message_text = message_presets[content]
+	else:
+		message_text = content	
+
+	if message_types.has(type):	
+		message_type = message_types[type]
+	else:
+		message_type = message_types[message_types.keys()[0]]
+		
+	var message = {
+	"time": Time.get_ticks_msec(),
+	"message": message_text,
+	"type": message_type,	
+	}
+	
+	return message
 	
 func update_build_options(force_refresh: bool = false):
 	var selected_builders = _engine.units.filter(func(u): return u.player == _engine.PLAYER and u.selected == true and u.is_builder() == true)
@@ -196,7 +236,8 @@ func _on_production_button_input(event, button):
 					button.production_unit.build_queue_item_add(button.production_choice, button)
 					_engine.play_sound("building")
 			else:
-				$ErrorEffect.play()		
+				$ErrorEffect.play()
+				post_message(craft_message("UNMET_REQUIREMENTS", "error"))
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
 		if _engine.unit_catelogue[button.production_choice].types.has("structure"):
 			pass
@@ -284,7 +325,7 @@ func draw_placement():
 		var mouse_pos = get_viewport().get_camera_2d().get_global_mouse_position()
 		placement_position = _map.tile_get_origin_coords(mouse_pos)
 		var sprite_size = placement_sprite.texture.get_size() * placement_sprite.scale		
-		placement_sprite.global_position = _map.tile_get_global(placement_position)
+		placement_sprite.global_position = placement_position
 		
 		if _map.get_nodes_within(placement_position, sprite_size).size() > 0:
 			placement_blocked = true

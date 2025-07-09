@@ -5,7 +5,7 @@
 	"spriteframe_animated": "res://units/armory/armory.tres",
 	"icon": "res://units/armory/icon.png",
 	"types": ["structure", "immobile"],
-	"size": 384,
+	"size": 192,
 	"movement_speed": 0,
 	"movement_turn_rate": 0,
 	"health": 1000,

@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3 uid="uid://e82hfucd3t65"]
+
+[ext_resource type="Script" uid="uid://cjbjghkmbur44" path="res://message.gd" id="1_d26o2"]
+
+[node name="Message" type="RichTextLabel"]
+bbcode_enabled = true
+text = "[font_size=12]You don't have enough funds[/font_size] "
+fit_content = true
+vertical_alignment = 1
+script = ExtResource("1_d26o2")
+
+[node name="Timer" type="Timer" parent="."]
+
+[connection signal="timeout" from="Timer" to="." method="_on_timer_timeout"]

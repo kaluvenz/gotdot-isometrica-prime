@@ -6,8 +6,8 @@
 	"icon": "res://units/tank_advanced/icon.png",
 	"types": ["combat", "mobile"],
 	"requires": ["armory"],
-	"size": 200,
-	"movement_speed": 140,
+	"size": 140,
+	"movement_speed": 110,
 	"movement_turn_rate": 5,
 	"health": 600,
 	"weapons": [

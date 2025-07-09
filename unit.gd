@@ -220,7 +220,7 @@ func initiate_body():
 		var points = []
 		var tilemap = _map.get_node("Terrain")
 		for point in $BodyCollision/CollisionShape2D.shape.points:
-			point *= $BodyCollision/CollisionShape2D.scale * 1.2
+			point *= $BodyCollision/CollisionShape2D.scale# * 1.2
 			point -= Vector2(1,1) * $BodyCollision/CollisionShape2D.scale
 			points.push_back(point)
 		points = _engine.subdivide_kite(points, 5)

@@ -5,9 +5,9 @@
 	"spriteframe_animated": "res://units/ifv/ifv.tres",
 	"icon": "res://units/ifv/icon.png",
 	"types": ["combat", "mobile"],
-	"size": 160,
+	"size": 120,
 	"requires": ["armory"],
-	"movement_speed": 180,
+	"movement_speed": 130,
 	"movement_turn_rate": 5,
 	"health": 450,
 	"weapons": [		

@@ -6,7 +6,7 @@
 	"icon": "res://units/radar/icon.png",
 	"types": ["structure", "immobile"],
 	"requires": ["compound"],
-	"size": 256,
+	"size": 192,
 	"movement_speed": 0,
 	"movement_turn_rate": 0,
 	"health": 1200,

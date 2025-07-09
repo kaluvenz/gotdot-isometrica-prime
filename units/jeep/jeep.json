@@ -5,8 +5,8 @@
 	"spriteframe_animated": "res://units/jeep/jeep_hq.tres",
 	"icon": "res://units/jeep/icon.png",
 	"types": ["combat", "mobile"],
-	"size": 160,
-	"movement_speed": 220,
+	"size": 80,
+	"movement_speed": 160,
 	"movement_turn_rate": 6,
 	"health": 120,
 	"weapons": [
