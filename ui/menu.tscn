@@ -1,0 +1,160 @@
+[gd_scene load_steps=4 format=3 uid="uid://7nkmmsxiuyxf"]
+
+[ext_resource type="Script" uid="uid://cyktqpxil0uck" path="res://ui/menu.gd" id="1_mae5d"]
+[ext_resource type="VideoStream" uid="uid://di5jc60pyess6" path="res://vids/menu.ogv" id="2_4c782"]
+[ext_resource type="FontFile" uid="uid://bw657h6qaypaw" path="res://fonts/BlackOpsOne-Regular.ttf" id="2_ouk20"]
+
+[node name="CanvasLayer" type="CanvasLayer"]
+script = ExtResource("1_mae5d")
+
+[node name="VideoStreamPlayer" type="VideoStreamPlayer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+grow_horizontal = 2
+grow_vertical = 2
+stream = ExtResource("2_4c782")
+autoplay = true
+loop = true
+
+[node name="Control" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="Control/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Control/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MarginContainer2" type="MarginContainer" parent="Control/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MenuPanel" type="Panel" parent="Control/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBoxContainer" type="VBoxContainer" parent="Control/VBoxContainer/HBoxContainer/MenuPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+
+[node name="RichTextLabel" type="RichTextLabel" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer"]
+layout_mode = 2
+theme_override_fonts/normal_font = ExtResource("2_ouk20")
+theme_override_font_sizes/normal_font_size = 24
+bbcode_enabled = true
+text = "[center]ISOMETRICA[/center]"
+fit_content = true
+
+[node name="MarginContainer2" type="MarginContainer" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+
+[node name="HBoxContainer2" type="HBoxContainer" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer"]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer/HBoxContainer2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer/HBoxContainer2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Button" type="Button" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer/HBoxContainer2/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Play Demo Level"
+
+[node name="ButtonInfo" type="Button" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer/HBoxContainer2/VBoxContainer"]
+layout_mode = 2
+text = "Instructions"
+
+[node name="RichTextLabel" type="RichTextLabel" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer/HBoxContainer2/VBoxContainer"]
+layout_mode = 2
+bbcode_enabled = true
+text = "[center]Version 0.0.0.1[/center]"
+fit_content = true
+
+[node name="MarginContainer2" type="MarginContainer" parent="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer/HBoxContainer2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="InstructionPanel" type="Panel" parent="Control/VBoxContainer/HBoxContainer"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Control/VBoxContainer/HBoxContainer/InstructionPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/VBoxContainer/HBoxContainer/InstructionPanel/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="RichTextLabel" type="RichTextLabel" parent="Control/VBoxContainer/HBoxContainer/InstructionPanel/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+bbcode_enabled = true
+text = "
+[center]Instructions
+
+[font_size=14]The opposition has established a base in the South East, we need you to destroy their command centre so we can safely conduct drilling opperations in this area.
+
+First find an oil rich spot and build a Pump Jack on it, then build some Oil Tankers - they  will automatically collect oil and return to base.
+
+You'll probably want an early Bunker up to prevent against any aggression, after that make a Factory, produce some forces and take out that Command Center![/font_size][/center]
+"
+fit_content = true
+
+[node name="MarginContainer" type="MarginContainer" parent="Control/VBoxContainer/HBoxContainer/InstructionPanel/ScrollContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Control/VBoxContainer/HBoxContainer/InstructionPanel/ScrollContainer/VBoxContainer"]
+layout_mode = 2
+text = "Close"
+
+[node name="MarginContainer" type="MarginContainer" parent="Control/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MarginContainer2" type="MarginContainer" parent="Control/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[connection signal="pressed" from="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer/HBoxContainer2/VBoxContainer/Button" to="." method="_on_button_pressed"]
+[connection signal="pressed" from="Control/VBoxContainer/HBoxContainer/MenuPanel/HBoxContainer/HBoxContainer2/VBoxContainer/ButtonInfo" to="." method="_on_button_info_pressed"]
+[connection signal="pressed" from="Control/VBoxContainer/HBoxContainer/InstructionPanel/ScrollContainer/VBoxContainer/CloseButton" to="." method="_on_close_button_pressed"]

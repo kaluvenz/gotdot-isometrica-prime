@@ -46,12 +46,6 @@ func _setup():
 	}])
 	
 	_engine.spawn_unit(_engine.PLAYER, Vector2(128,128), "hq")
-	_engine.spawn_unit(_engine.PLAYER, Vector2(256,128), "squad_basic")
-	_engine.spawn_unit(_engine.PLAYER, Vector2(384,128), "squad_basic")
-	_engine.spawn_unit(_engine.PLAYER, Vector2(512,128), "squad_basic")
-	_engine.spawn_unit(2, Vector2(0,600), "tank_medium")
-	_engine.spawn_unit(2, Vector2(100,600), "tank_medium")
-	_engine.spawn_unit(2, Vector2(200,400), "tank_medium")
 	_engine.spawn_unit(2, Vector2(1000,1000), "hq")
 	#_engine.spawn_unit(_engine.PLAYER, Vector2(300,100), "recon_depot")
 	#_engine.spawn_unit(_engine.PLAYER, map_to_local(get_used_cells().pick_random()), "squad")

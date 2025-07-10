@@ -51,6 +51,8 @@ var sound_effects_last = {}
 var _post_ready_run = false
 var objectives := []
 var started_at = null
+var current_map = "greenfingers"
+var engine_loaded = false
 
 
 # Called when the node enters the scene tree for the first time.
@@ -58,8 +60,46 @@ func _ready() -> void:
 	add_to_group("nodes_engine")
 	_root = get_tree().get_nodes_in_group("nodes_root")[0]
 	
+	
+	
+	#preload_units()
+	_root.loading_screen.start()
+	var thread := Thread.new()
+	thread.start(_threaded_preload_units)
+
+func _threaded_preload_units():
+	
+	
+	preload_units()
+
+	# When it's done, call back to main thread to continue
+	call_deferred("_on_units_preloaded")
+	
+func _on_units_preloaded():
+	# Hide loading UI
+	_root.loading_screen.stop()
+	engine_loaded = true
+	
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	
+	if engine_loaded == true:
+		if _post_ready_run == false:
+			_post_ready()
+			_post_ready_run = true
+		
+		process_transactions(delta)
+		process_construction(delta)
+		process_income(delta)
+	
+func _post_ready():
+
 	game_map = load("res://map.tscn").instantiate()
+	game_map.map_name = current_map
 	add_child(game_map)
+
+	_root.interface = load("res://interface_game.tscn").instantiate()
+	_root.add_child(_root.interface)	
 	
 	var game_map_copy = game_map.get_node("Terrain").duplicate()
 	game_map_copy.set_script(null)
@@ -75,23 +115,7 @@ func _ready() -> void:
 	var used_rect = game_map.get_node("Terrain").get_used_rect()
 	var map_size = Vector2(used_rect.size.x * tile_size.x,  used_rect.size.y * tile_size.y)
 	$MapSubViewport.size.x = 512
-	$MapSubViewport.size.y = 256	
-	
-	preload_units()
-
-	
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	
-	if _post_ready_run == false:
-		_post_ready()
-		_post_ready_run = true
-	
-	process_transactions(delta)
-	process_construction(delta)
-	process_income(delta)
-	
-func _post_ready():
+	$MapSubViewport.size.y = 256		
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
 	_interface_game = get_tree().get_nodes_in_group("nodes_interface_game")[0]
 	_interface_game.post_message(_interface_game.craft_message("WELCOME", "notification"))	
@@ -126,83 +150,84 @@ func spawn_unit(player, pos: Vector2, shortname = null, rotation_deg = null, con
 	
 		
 func _input(event):
-	if _root.interface.is_mouse_over_ui() and is_dragging == false:
-		return false
-	var camera := get_viewport().get_camera_2d()
-	var click_pos = camera.get_global_mouse_position()
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
-		if is_dragging:
-			drag_end = click_pos
-			is_dragging = false
-		
-			$SelectionRect.visible = false
-			$SelectionRect.position = Vector2.ZERO
-			$SelectionRect.size = Vector2.ZERO
-			var top_left := Vector2(
-				min(drag_start.x, drag_end.x),
-				min(drag_start.y, drag_end.y)
-			)
+	if engine_loaded == true:
+		if _root.interface.is_mouse_over_ui() and is_dragging == false:
+			return false
+		var camera := get_viewport().get_camera_2d()
+		var click_pos = camera.get_global_mouse_position()
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
+			if is_dragging:
+				drag_end = click_pos
+				is_dragging = false
+			
+				$SelectionRect.visible = false
+				$SelectionRect.position = Vector2.ZERO
+				$SelectionRect.size = Vector2.ZERO
+				var top_left := Vector2(
+					min(drag_start.x, drag_end.x),
+					min(drag_start.y, drag_end.y)
+				)
 
-			var size := Vector2(
-				abs(drag_end.x - drag_start.x),
-				abs(drag_end.y - drag_start.y)
-			)
+				var size := Vector2(
+					abs(drag_end.x - drag_start.x),
+					abs(drag_end.y - drag_start.y)
+				)
 
-			var rect := Rect2(top_left, size)
-			for unit in get_tree().get_nodes_in_group("entities_unit"):
-				if rect.has_point(unit.global_position) and unit.player == PLAYER:
-					unit.selected = true
-			drag_start = null
-			drag_end = null		
-		else:	
-			if drag_start.distance_to(click_pos) < 10:
+				var rect := Rect2(top_left, size)
+				for unit in get_tree().get_nodes_in_group("entities_unit"):
+					if rect.has_point(unit.global_position) and unit.player == PLAYER:
+						unit.selected = true
 				drag_start = null
-				
-			var node = get_node_at_mouse(click_pos)
-			if node != null and node.is_in_group("entities_unit"):
-				if node.player == PLAYER:
-					var builder_units_selected = units.filter(func(u): return u.player == PLAYER and u.selected == true and u.stats.types.has("builder"))
-					if node.is_complete() == false and builder_units_selected.size() > 0:
-						for builder_unit in builder_units_selected:
-							builder_unit.move_to_build(node)
-					else:	
-						if Input.is_key_pressed(KEY_SHIFT):
-							if node.selected == true:
-								node.selected = false
-							else:
-								node.selected = true	
+				drag_end = null		
+			else:	
+				if drag_start.distance_to(click_pos) < 10:
+					drag_start = null
+					
+				var node = get_node_at_mouse(click_pos)
+				if node != null and node.is_in_group("entities_unit"):
+					if node.player == PLAYER:
+						var builder_units_selected = units.filter(func(u): return u.player == PLAYER and u.selected == true and u.stats.types.has("builder"))
+						if node.is_complete() == false and builder_units_selected.size() > 0:
+							for builder_unit in builder_units_selected:
+								builder_unit.move_to_build(node)
 						else:	
-							for deselect_unit in units.filter(func(u): return u.selected and u.player == PLAYER):
-								deselect_unit.selected = false
-							node.selected = true
-							node.play_sound("selected")
-				else:
-					for selected_unit in units.filter(func(u): return u.player == PLAYER and u.selected == true):
-						# Attack is simple, clear move orders and then set a new target.
-						selected_unit.clear_moves()
-						selected_unit.target_current = node
-			else: # We did not click a unit
-				var selected_units = units.filter(func(u): return u.player == PLAYER and u.selected == true)
-				if selected_units.size() > 0:
-					if Input.is_key_pressed(KEY_SHIFT):
-						move_units(selected_units, click_pos, Unit.MOVE_MODE_APPEND)
+							if Input.is_key_pressed(KEY_SHIFT):
+								if node.selected == true:
+									node.selected = false
+								else:
+									node.selected = true	
+							else:	
+								for deselect_unit in units.filter(func(u): return u.selected and u.player == PLAYER):
+									deselect_unit.selected = false
+								node.selected = true
+								node.play_sound("selected")
 					else:
-						move_units(selected_units, click_pos, Unit.MOVE_MODE_REPLACE)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
-		drag_start = click_pos
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
-		for deselect_unit in units.filter(func(u): return u.selected and u.player == PLAYER):
-			deselect_unit.selected = false
-		
-	if event is InputEventMouseMotion and drag_start != null:
-		if drag_start.distance_to(click_pos) > 10:
-			is_dragging = true
-			$SelectionRect.visible = true
-			drag_end = click_pos
-			var rect := Rect2(drag_start, drag_end - drag_start)
-			rect = rect.abs()
-			$SelectionRect.position = rect.position
-			$SelectionRect.size = rect.size
+						for selected_unit in units.filter(func(u): return u.player == PLAYER and u.selected == true):
+							# Attack is simple, clear move orders and then set a new target.
+							selected_unit.clear_moves()
+							selected_unit.target_current = node
+				else: # We did not click a unit
+					var selected_units = units.filter(func(u): return u.player == PLAYER and u.selected == true)
+					if selected_units.size() > 0:
+						if Input.is_key_pressed(KEY_SHIFT):
+							move_units(selected_units, click_pos, Unit.MOVE_MODE_APPEND)
+						else:
+							move_units(selected_units, click_pos, Unit.MOVE_MODE_REPLACE)
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
+			drag_start = click_pos
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.is_released():
+			for deselect_unit in units.filter(func(u): return u.selected and u.player == PLAYER):
+				deselect_unit.selected = false
+			
+		if event is InputEventMouseMotion and drag_start != null:
+			if drag_start.distance_to(click_pos) > 10:
+				is_dragging = true
+				$SelectionRect.visible = true
+				drag_end = click_pos
+				var rect := Rect2(drag_start, drag_end - drag_start)
+				rect = rect.abs()
+				$SelectionRect.position = rect.position
+				$SelectionRect.size = rect.size
 	
 		
 func get_node_at_mouse(mouse_pos: Vector2):
@@ -648,11 +673,17 @@ func process_objectives():
 		for player in range(1,3):				
 			var incomplete_primary = objectives.filter(func(obj): return obj.player == player and obj.type == "primary" and obj.status == "active")
 			if incomplete_primary.size() == 0:
-				print("Player ", player, " victory")
+				if player == PLAYER:
+					_root.game_end(true, [])
+				else:
+					_root.game_end(false, [])	
 				
 			var failed_primary = objectives.filter(func(obj): return obj.player == player and obj.type == "primary" and obj.status == "failed")
 			if failed_primary.size() > 0:
-				print("Player ", player, " loss")
+				if player != PLAYER:
+					_root.game_end(true, [])
+				else:
+					_root.game_end(false, [])					
 				
 		if objectives_copy != objectives:
 			_interface_game.post_message(_interface_game.craft_message("OBJECTIVES_UPDATED", "notification"))				

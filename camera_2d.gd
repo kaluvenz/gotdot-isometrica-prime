@@ -14,6 +14,7 @@ var zoom_levels = [
 var current_zoom = 1
 var pan_speed := 1200  # pixels per second
 var nodes_root = null
+var nodes_engine = null
 var nodes_map = null
 var nodes_interface_game = null
 var focused := true
@@ -40,6 +41,11 @@ func _process(delta: float) -> void:
 		nodes_map = get_tree().get_nodes_in_group("nodes_map")[0];
 	else:
 		nodes_map = null	
+				
+	if get_tree().get_nodes_in_group("nodes_engine").size() > 0:
+		nodes_engine = get_tree().get_nodes_in_group("nodes_engine")[0];
+	else:
+		nodes_engine = null			
 	
 	if get_tree().get_nodes_in_group("nodes_interface_game").size() > 0:
 		nodes_interface_game = get_tree().get_nodes_in_group("nodes_interface_game")[0];
@@ -49,7 +55,7 @@ func _process(delta: float) -> void:
 	var mouse_pos = get_global_mouse_position()
 	var window_size = get_viewport().get_visible_rect().size
 
-	if nodes_root != null:
+	if nodes_engine != null and nodes_map != null and nodes_engine.engine_loaded == true:
 		if focused == true:
 			move_camera(delta)
 	

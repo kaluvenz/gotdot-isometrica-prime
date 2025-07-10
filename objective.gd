@@ -40,7 +40,7 @@ func update_status(new_status):
 		append = "[/s]" + append
 		
 	if type == "primary":
-		prepend += "[color=darkkhaki]"
+		prepend += "[color=forestgreen]"
 		append = "[/color]" + append
 	elif type == "secondary":		
 		prepend += "[color=royalblue]"

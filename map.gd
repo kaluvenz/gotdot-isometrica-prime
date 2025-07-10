@@ -2,7 +2,7 @@ extends Node2D
 var _root
 var _engine
 var playable_area
-var map_name = "greenfingers"
+var map_name = "default"
 var fog
 var mask_image : Image
 var mask_texture : ImageTexture

@@ -433,7 +433,7 @@ func move_unit(delta: float):
 	else:
 		is_rotating = false
 		if blocked_by.size() > 0:
-			return false
+			pass#return false
 		var to_target = target_position - global_position
 		var desired_angle = to_target.angle()	
 		var angle_diff = wrapf(desired_angle - rotation, -PI, PI)
