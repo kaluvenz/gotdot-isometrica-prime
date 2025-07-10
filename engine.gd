@@ -150,7 +150,7 @@ func spawn_unit(player, pos: Vector2, shortname = null, rotation_deg = null, con
 	
 		
 func _input(event):
-	if engine_loaded == true:
+	if engine_loaded == true and is_instance_valid(_root.interface):
 		if _root.interface.is_mouse_over_ui() and is_dragging == false:
 			return false
 		var camera := get_viewport().get_camera_2d()

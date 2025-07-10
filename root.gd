@@ -65,7 +65,10 @@ func load_menu():
 
 func play_level(level):
 	last_level = level	
+	var fade_tween = create_tween()
+	fade_tween.tween_property($MusicPlayer, "volume_db", -80, 2)
 	initiate_game_engine("greenfingers")
+	
 	
 func quit():
 	interface.queue_free()

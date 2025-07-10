@@ -12,6 +12,7 @@ var _interface_game
 var _map
 var _root
 
+var auto_gathering = false
 var blocked_by = []
 var blocked_maneuver = {
 	"type": null,
@@ -137,6 +138,7 @@ func _process(delta: float) -> void:
 	work_build_queue(delta)
 	
 	no_orders(delta)
+	autopilot(delta)
 	
 func _physics_process(delta: float) -> void:
 	if is_dead == false:
@@ -328,8 +330,8 @@ func update_facing():
 		facing_offset = -abs(deg - facing_midpoint)
 	
 	# Facing tweak fix
-	#$BodySprite.rotation_degrees += facing_offset / 2
-	#$ShadowSprite.rotation_degrees += facing_offset / 2		
+	$BodySprite.rotation_degrees += facing_offset / 2
+	$ShadowSprite.rotation_degrees += facing_offset / 2		
 		
 	if $BodySprite.animation != animation_frame:
 		$BodySprite.animation = animation_frame
@@ -361,6 +363,7 @@ func move_to_build(target):
 		play_sound("move")	
 
 func move_to_point(point, mode):
+	var auto_gathering = false
 	var collider = _engine.is_point_inside_area(point, "BodyCollision")
 	if collider != null:
 		point = _engine.get_closest_corner_on_collision_shape(collider, global_position)
@@ -433,7 +436,7 @@ func move_unit(delta: float):
 	else:
 		is_rotating = false
 		if blocked_by.size() > 0:
-			pass#return false
+			return false
 		var to_target = target_position - global_position
 		var desired_angle = to_target.angle()	
 		var angle_diff = wrapf(desired_angle - rotation, -PI, PI)
@@ -625,6 +628,7 @@ func no_orders(delta):
 	
 	# Autoharvest
 	if stats.has("carry_max") and movement_destinations.size() == 0 and stats.carry_max > 0:
+		auto_gathering = true
 		var local_pumpjacks = assistings.filter(func(u): return u.stats.shortname == "pumpjack" and u.carrying.oil.amount > 0 and u.is_complete())
 		var local_warehouses = assistings.filter(func(u): return u.stats.shortname == "hq" and u.is_complete())
 		if local_pumpjacks.size() > 0 and carrying.oil.amount < stats.carry_max:
@@ -645,6 +649,17 @@ func no_orders(delta):
 			if friendly_warehouses.size() > 0:
 				friendly_warehouses.sort_custom(func(a, b): return a.global_position.distance_to(global_position) < b.global_position.distance_to(global_position))
 				move_to_point(friendly_warehouses[0].global_position, MOVE_MODE_REPLACE)
+
+func autopilot(delta):
+	if auto_gathering == true and movement_destinations.size() > 0:
+		var local_pumpjacks = assistings.filter(func(u): return u.stats.shortname == "pumpjack" and u.carrying.oil.amount > 0 and u.is_complete())
+		var local_warehouses = assistings.filter(func(u): return u.stats.shortname == "hq" and u.is_complete())
+		if local_pumpjacks.size() > 0 and carrying.oil.amount < stats.carry_max:
+			# Stop here to drink
+			movement_destinations.clear()
+		elif local_warehouses.size() > 0 and carrying.oil.amount > 0: 	
+			# Stop here to pour
+			movement_destinations.clear()
 
 func gather(target):
 	if carrying.oil.acted_at < Time.get_ticks_msec() - gather_cooldown:
