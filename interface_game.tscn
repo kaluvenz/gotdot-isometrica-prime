@@ -1,10 +1,11 @@
-[gd_scene load_steps=11 format=3 uid="uid://et5dm77stkso"]
+[gd_scene load_steps=12 format=3 uid="uid://et5dm77stkso"]
 
 [ext_resource type="Script" uid="uid://cd3iojfrtaprj" path="res://interface_game.gd" id="1_70wfi"]
 [ext_resource type="Texture2D" uid="uid://cjbu4awe0ajsj" path="res://textures/9ui.png" id="2_3obxv"]
 [ext_resource type="Texture2D" uid="uid://b6rxp10ftdwkf" path="res://textures/blue_9.png" id="2_judwh"]
 [ext_resource type="PackedScene" uid="uid://e82hfucd3t65" path="res://message.tscn" id="2_oc382"]
 [ext_resource type="FontFile" uid="uid://bw657h6qaypaw" path="res://fonts/BlackOpsOne-Regular.ttf" id="3_apf3d"]
+[ext_resource type="PackedScene" uid="uid://dedk6eyu2gjw8" path="res://objective.tscn" id="3_waqoh"]
 [ext_resource type="Shader" uid="uid://dyut71i1vgct6" path="res://interface_game_minimap.gdshader" id="4_dfs0e"]
 [ext_resource type="Texture2D" uid="uid://bbqrnp453tpdw" path="res://textures/mapframe.png" id="5_judwh"]
 [ext_resource type="AudioStream" uid="uid://chy8inqsupjyt" path="res://sounds/other/income.wav" id="7_2hmol"]
@@ -16,6 +17,7 @@ shader = ExtResource("4_dfs0e")
 [node name="Control" type="CanvasLayer"]
 script = ExtResource("1_70wfi")
 message_scene = ExtResource("2_oc382")
+objective_scene = ExtResource("3_waqoh")
 
 [node name="GameUI" type="Control" parent="."]
 layout_mode = 3
@@ -85,17 +87,26 @@ layout_mode = 2
 metadata/_tab_index = 1
 
 [node name="HBoxContainer" type="HBoxContainer" parent="GameUI/TabContainer/Objectives"]
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="MarginContainer" type="MarginContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer"]
 layout_mode = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer"]
+[node name="ObjectivesScroll" type="ScrollContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer"]
 layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="MarginContainer" type="MarginContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer/VBoxContainer"]
+[node name="Objectives" type="VBoxContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer/ObjectivesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="MarginContainer" type="MarginContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer/ObjectivesScroll/Objectives"]
 layout_mode = 2
 
 [node name="MarginContainer2" type="MarginContainer" parent="GameUI/TabContainer/Objectives/HBoxContainer"]

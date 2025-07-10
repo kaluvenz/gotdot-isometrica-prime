@@ -15,6 +15,7 @@ var current_zoom = 1
 var pan_speed := 1200  # pixels per second
 var nodes_root = null
 var nodes_map = null
+var nodes_interface_game = null
 var focused := true
 var unfocus_timer = null
 
@@ -40,6 +41,11 @@ func _process(delta: float) -> void:
 	else:
 		nodes_map = null	
 	
+	if get_tree().get_nodes_in_group("nodes_interface_game").size() > 0:
+		nodes_interface_game = get_tree().get_nodes_in_group("nodes_interface_game")[0];
+	else:
+		nodes_interface_game = null		
+	
 	var mouse_pos = get_global_mouse_position()
 	var window_size = get_viewport().get_visible_rect().size
 
@@ -53,18 +59,19 @@ func move_camera(delta):
 	var mouse_pos = get_viewport().get_mouse_position()
 	var movement = Vector2.ZERO
 
-	if mouse_pos.x <= edge_scroll_margin:
-		movement.x -= 1
-	elif mouse_pos.x >= viewport_size.x - edge_scroll_margin:
-		movement.x += 1
+	if nodes_interface_game != null and nodes_interface_game.is_mouse_over_ui() == false:
+		if mouse_pos.x <= edge_scroll_margin:
+			movement.x -= 1
+		elif mouse_pos.x >= viewport_size.x - edge_scroll_margin:
+			movement.x += 1
 
-	if mouse_pos.y <= edge_scroll_margin:
-		movement.y -= 1
-	elif mouse_pos.y >= viewport_size.y - edge_scroll_margin:
-		movement.y += 1
+		if mouse_pos.y <= edge_scroll_margin:
+			movement.y -= 1
+		elif mouse_pos.y >= viewport_size.y - edge_scroll_margin:
+			movement.y += 1
 
-	if movement != Vector2.ZERO:
-		position += movement.normalized() * edge_scroll_speed / zoom.x * delta	
+		if movement != Vector2.ZERO:
+			position += movement.normalized() * edge_scroll_speed / zoom.x * delta	
 	
 	var input_vector = Vector2.ZERO
 	if Input.is_action_pressed("ui_right"):

@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3 uid="uid://dedk6eyu2gjw8"]
+
+[ext_resource type="Script" uid="uid://blrpq8ppr5p4a" path="res://objective.gd" id="1_n0a23"]
+
+[node name="Objective" type="RichTextLabel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+bbcode_enabled = true
+fit_content = true
+script = ExtResource("1_n0a23")

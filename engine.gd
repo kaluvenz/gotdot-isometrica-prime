@@ -49,7 +49,8 @@ var global_sounds = {
 @export var build_shader_material: ShaderMaterial
 var sound_effects_last = {}
 var _post_ready_run = false
-
+var objectives := []
+var started_at = null
 
 
 # Called when the node enters the scene tree for the first time.
@@ -74,7 +75,7 @@ func _ready() -> void:
 	var used_rect = game_map.get_node("Terrain").get_used_rect()
 	var map_size = Vector2(used_rect.size.x * tile_size.x,  used_rect.size.y * tile_size.y)
 	$MapSubViewport.size.x = 512
-	$MapSubViewport.size.y = 256
+	$MapSubViewport.size.y = 256	
 	
 	preload_units()
 
@@ -89,6 +90,7 @@ func _process(delta: float) -> void:
 	process_transactions(delta)
 	process_construction(delta)
 	process_income(delta)
+	process_objectives(delta)
 	
 func _post_ready():
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
@@ -565,3 +567,87 @@ func get_closest_corner_on_collision_shape(area: Area2D, point: Vector2) -> Vect
 			closest_corner = world_pos
 
 	return closest_corner
+	
+func add_objective(player = 1, type := "primary", status := "active", text := "Defeat all enemies", win_conditions := [], loss_conditions := []):
+	var new_objective = {
+		"player": player,
+		"type": type,
+		"status": status,
+		"content": text,
+		"node": null,
+		"win_conditions": win_conditions,
+		"loss_conditions": loss_conditions,
+	}
+	
+	objectives.push_back(new_objective)	
+	
+func objective_query(query):
+	if not query.has("player") or not query.has("condition"):
+		print("Invalid objective query")
+		
+	var player = query.player
+	var condition = query.condition	
+	var entity = query.entity if query.has("entity") else null
+	var count = query.count if query.has("count") else 1
+
+	var matches = 0
+	if condition == "has":
+		for unit in units:
+			if unit.player == player and entity == unit.stats.shortname:
+				matches += 1
+				
+		if matches >= count:
+			return true		
+	elif condition == "hasnot":
+		for unit in units:
+			if unit.player == player and entity == unit.stats.shortname:
+				matches += 1
+				
+		if matches < count:
+			return true	
+	elif condition == "hamstrung":
+		for unit in units:
+			if unit.player == player and unit.stats.types.has("production"):
+				matches += 1
+				
+		if matches < count:
+			return true
+	elif condition == "destroyed":
+		for unit in units:
+			if unit.player == player:
+				matches += 1
+				
+		if matches < count:
+			return true	
+		
+	return false		
+		
+func process_objectives(delta):
+	if started_at != null:
+		for objective in objectives:
+			if objective.status == "active":
+				# Check Win Conditions
+				if objective.win_conditions.size() > 0:	
+					var wins = 0		
+					for query in objective.win_conditions:
+						if objective_query(query):
+							wins += 1
+					if wins == objective.win_conditions.size():
+						objective.status = "completed"
+				# Check Loss Conditions		
+				if objective.status != "completed" and objective.loss_conditions.size() > 0:	
+					var losses = 0		
+					for query in objective.loss_conditions:
+						if objective_query(query):
+							losses += 1
+					if losses == objective.loss_conditions.size():
+						objective.status = "failed"
+				
+		for player in range(1,3):				
+			var incomplete_primary = objectives.filter(func(obj): return obj.player == player and obj.type == "primary" and obj.status == "active")
+			if incomplete_primary.size() == 0:
+				print("Player ", player, " victory")
+				
+			var failed_primary = objectives.filter(func(obj): return obj.player == player and obj.type == "primary" and obj.status == "failed")
+			if failed_primary.size() > 0:
+				print("Player ", player, " loss")

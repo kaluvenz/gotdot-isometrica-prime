@@ -49,6 +49,7 @@ var gather_amount := 200.0
 var health := 100.0
 var is_dead := false
 var is_moving := false
+var is_rotating := false
 var last_attack_time = {}
 var movement_destinations = []
 var movement_navigation_points = []
@@ -124,11 +125,12 @@ func _ready() -> void:
 	show()
 	
 
+	
+
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	calculate_statuses()
 	update_hud(delta)
-	
 	if target_current != null and (not is_instance_valid(target_current) or target_current.is_dead == true):
 		target_current = null
 	
@@ -236,7 +238,7 @@ func initiate_body():
 				
 				
 		# Reduce the size of the collider a touch to help smooth collisions		
-		$BodyCollision/CollisionShape2D.scale = $BodyCollision/CollisionShape2D.scale * 0.9		
+		$BodyCollision.scale = Vector2(0.8, 0.8)
 	else:	
 		var sprite_border_factor = 2 # Our sprites have quite a bit transparent border, so we need to shave some of it off
 		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
@@ -414,9 +416,11 @@ func move_unit(delta: float):
 		#print("No Nav, Has Path")
 		$NavAgent.target_position = movement_destinations[0]
 		$NavAgent.get_next_path_position()
+		is_rotating = false
 		return
 	elif movement_navigation_points.size() == 0 and movement_destinations.size() == 0:
 		is_moving = false
+		is_rotating = false
 		return
 	elif movement_navigation_points.size() > 0:		
 		is_moving = true
@@ -424,8 +428,10 @@ func move_unit(delta: float):
 		$NavAgent.get_next_path_position()
 
 	if not is_facing_position(self, target_position, 45):
+		is_rotating = true
 		rotate_towards_position(target_position, stats.movement_turn_rate * delta)
 	else:
+		is_rotating = false
 		if blocked_by.size() > 0:
 			return false
 		var to_target = target_position - global_position
@@ -799,11 +805,12 @@ func _on_block_timer_timeout() -> void:
 				
 func _on_obstacle_detection_area_entered(area: Area2D) -> void:
 	var obstacle = area.get_parent()	
-	if area.name == "BodyCollision" and movement_destinations.size() > 0 and not is_obstacle_moving_away(obstacle) and not obstacle.stats.types.has("structure"):
-		if global_position.distance_to(movement_destinations[0]) > global_position.distance_to(obstacle.global_position):
-			var avoidance_point = get_avoidance_point(obstacle)
-			movement_avoidence_point = avoidance_point				
-			#_root._debug_draw(avoidance_point)
+	if is_rotating != true:
+		if area.name == "BodyCollision" and movement_destinations.size() > 0 and not is_obstacle_moving_away(obstacle) and not obstacle.stats.types.has("structure"):
+			if global_position.distance_to(movement_destinations[0]) > global_position.distance_to(obstacle.global_position):
+				var avoidance_point = get_avoidance_point(obstacle)
+				movement_avoidence_point = avoidance_point				
+				#_root._debug_draw(avoidance_point)
 				
 func get_avoidance_point(obstacle: Node2D) -> Vector2:
 	var avoid_distance := 100.0
@@ -846,13 +853,13 @@ func unblock_method_1(delta: float) -> void:
 	push_vector *= delta
 	
 	for other_unit in blocked_by:
-		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and other_unit.blocked_by.size() == 0:
+		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and other_unit.blocked_by.filter(func(u): return u != self).size() == 0:
 			if not other_unit.stats.types.has("immobile"):
 				other_unit.apply_external_push(push_vector)
 			
 func unblock_method_2() -> void:
 	var behind_point = global_position - Vector2.RIGHT.rotated(rotation) * 200
-	movement_navigation_points.push_front(behind_point)
+	#movement_navigation_points.push_front(behind_point)
 	
 func unblock_method_3(delta: float) -> void:	
 	global_position += (global_position - blocked_maneuver.point) * delta

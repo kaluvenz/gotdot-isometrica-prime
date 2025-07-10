@@ -9,7 +9,9 @@ var display_build_options_for = null
 @onready var money_label := $GameUI/SidebarUI/HBoxContainer/VBoxContainer/RichTextLabel
 @onready var message_holder := $GameUI/TabContainer/MessageUI/HBoxContainer/MessageContainer
 @onready var message_history_holder := $GameUI/TabContainer/MessageUI/HBoxContainer/MessageContainerOld
+@onready var objective_holder := $GameUI/TabContainer/Objectives/HBoxContainer/ObjectivesScroll/Objectives
 @export var message_scene: PackedScene
+@export var objective_scene: PackedScene
 var displayed_funds := 0
 var	placement_mode = false
 var	placement_unit_shortname = null
@@ -17,7 +19,6 @@ var	placement_unit_constructor = null
 var	placement_sprite = null
 var placement_blocked = null
 var placement_position = Vector2(0,0)
-
 var sound_timer: Timer
 var fade_tween: Tween
 var is_fading := false
@@ -29,6 +30,7 @@ var message_types = {
 }
 var message_presets = {
 	"WELCOME": "Welcome to Isometrica",
+	"OBJECTIVES_UPDATED": "Objectives updated",
 	"NOT_ENOUGH_FUNDS": "Insufficent Funds",
 	"UNMET_REQUIREMENTS": "You do not meet the requirements (missing ___MISSING___)"
 }
@@ -50,12 +52,17 @@ func _ready() -> void:
 	add_child(sound_timer)
 
 	fade_tween = create_tween()	
+	
+	$GameUI/TabContainer.get_tab_bar().set_tab_title(0, "Message Log")
+	$GameUI/TabContainer.get_tab_bar().set_tab_title(1, "Objectives")
+	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	update_cursor()
 	update_minimap()
 	update_build_options(false)
 	draw_placement()
+	build_objectives()
 	
 func post_message(message: Dictionary):
 	var live_message = message_scene.instantiate()	
@@ -92,8 +99,23 @@ func craft_message(content, type, replacements: Dictionary = {}):
 	"type": message_type,	
 	}
 	
-	return message
+	return message	
 	
+func build_objectives():
+	for objective in _engine.objectives.filter(func(o): return o.player == _engine.PLAYER):
+		if is_instance_valid(objective.node):
+			if objective.status != objective.node.status:
+				objective.node.update_status(objective.status)
+				post_message(craft_message("OBJECTIVES_UPDATED", "notification"))	
+		else:
+			var obj = objective_scene.instantiate()
+			obj.content = objective.content
+			obj.type = objective.type
+			obj.status = objective.status
+			objective_holder.add_child(obj)
+			_engine.objectives[_engine.objectives.find(objective)].node = obj
+			post_message(craft_message("OBJECTIVES_UPDATED", "notification"))	
+				
 func update_build_options(force_refresh: bool = false):
 	var selected_builders = _engine.units.filter(func(u): return u.player == _engine.PLAYER and u.selected == true and u.is_builder() == true)
 	if selected_builders.size() > 0:
