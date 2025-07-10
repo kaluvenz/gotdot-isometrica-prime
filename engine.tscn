@@ -32,3 +32,8 @@ texture = ExtResource("2_2mc4n")
 
 [node name="GlobalGameSound" type="AudioStreamPlayer" parent="."]
 volume_db = -20.0
+
+[node name="ObjectiveCheckTimer" type="Timer" parent="."]
+autostart = true
+
+[connection signal="timeout" from="ObjectiveCheckTimer" to="." method="_on_objective_check_timer_timeout"]

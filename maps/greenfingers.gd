@@ -24,11 +24,11 @@ func _setup():
 		"player": 1,
 		"condition": "destroyed"
 	}])
-	_engine.add_objective(1, "secondary", "active", "Build a Suppy Depot", [{
+	_engine.add_objective(1, "secondary", "active", "Build a Supply Depot", [{
 		"player": 1,
 		"condition": "has",
 		"entity": "warehouse",
-		"count": 2
+		"count": 1
 	}])
 	_engine.add_objective(1, "secondary", "active", "Build three oil bowsers", [{
 		"player": 1,

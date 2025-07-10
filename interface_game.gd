@@ -62,7 +62,6 @@ func _process(delta: float) -> void:
 	update_minimap()
 	update_build_options(false)
 	draw_placement()
-	build_objectives()
 	
 func post_message(message: Dictionary):
 	var live_message = message_scene.instantiate()	
@@ -105,16 +104,14 @@ func build_objectives():
 	for objective in _engine.objectives.filter(func(o): return o.player == _engine.PLAYER):
 		if is_instance_valid(objective.node):
 			if objective.status != objective.node.status:
-				objective.node.update_status(objective.status)
-				post_message(craft_message("OBJECTIVES_UPDATED", "notification"))	
+				objective.node.update_status(objective.status)				
 		else:
 			var obj = objective_scene.instantiate()
 			obj.content = objective.content
 			obj.type = objective.type
 			obj.status = objective.status
 			objective_holder.add_child(obj)
-			_engine.objectives[_engine.objectives.find(objective)].node = obj
-			post_message(craft_message("OBJECTIVES_UPDATED", "notification"))	
+			_engine.objectives[_engine.objectives.find(objective)].node = obj			
 				
 func update_build_options(force_refresh: bool = false):
 	var selected_builders = _engine.units.filter(func(u): return u.player == _engine.PLAYER and u.selected == true and u.is_builder() == true)
@@ -409,3 +406,7 @@ func _on_message_ui_mouse_entered() -> void:
 func _on_message_ui_mouse_exited() -> void:
 	message_holder.show()
 	message_history_holder.hide()
+
+
+func _on_objective_update_timer_timeout() -> void:	
+	build_objectives()

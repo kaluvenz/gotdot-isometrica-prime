@@ -1,6 +1,6 @@
 {
-	"name": "Constructor",
-	"shortname": "constructor",
+	"name": "Oil Bowser",
+	"shortname": "bowser",
 	"spriteframe": null,
 	"spriteframe_animated": "res://units/bowser/bowser.tres",
 	"icon": "res://units/bowser/icon.png",

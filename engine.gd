@@ -90,7 +90,6 @@ func _process(delta: float) -> void:
 	process_transactions(delta)
 	process_construction(delta)
 	process_income(delta)
-	process_objectives(delta)
 	
 func _post_ready():
 	_map = get_tree().get_nodes_in_group("nodes_map")[0]
@@ -593,7 +592,7 @@ func objective_query(query):
 	var matches = 0
 	if condition == "has":
 		for unit in units:
-			if unit.player == player and entity == unit.stats.shortname:
+			if unit.player == player and entity == unit.stats.shortname and unit.is_complete():
 				matches += 1
 				
 		if matches >= count:
@@ -622,8 +621,10 @@ func objective_query(query):
 		
 	return false		
 		
-func process_objectives(delta):
+func process_objectives():
 	if started_at != null:
+		var objectives_copy = objectives.duplicate(true)
+		
 		for objective in objectives:
 			if objective.status == "active":
 				# Check Win Conditions
@@ -634,6 +635,7 @@ func process_objectives(delta):
 							wins += 1
 					if wins == objective.win_conditions.size():
 						objective.status = "completed"
+						
 				# Check Loss Conditions		
 				if objective.status != "completed" and objective.loss_conditions.size() > 0:	
 					var losses = 0		
@@ -651,3 +653,10 @@ func process_objectives(delta):
 			var failed_primary = objectives.filter(func(obj): return obj.player == player and obj.type == "primary" and obj.status == "failed")
 			if failed_primary.size() > 0:
 				print("Player ", player, " loss")
+				
+		if objectives_copy != objectives:
+			_interface_game.post_message(_interface_game.craft_message("OBJECTIVES_UPDATED", "notification"))				
+
+
+func _on_objective_check_timer_timeout() -> void:
+	process_objectives()

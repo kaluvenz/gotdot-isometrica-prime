@@ -32,8 +32,12 @@ func update_status(new_status):
 		icon = ""
 	elif new_status == "completed":
 		icon = " " +tick
+		prepend += "[s]"
+		append = "[/s]" + append
 	elif new_status == "failed":
 		icon =  " " +cross
+		prepend += "[s]"
+		append = "[/s]" + append
 		
 	if type == "primary":
 		prepend += "[color=darkkhaki]"

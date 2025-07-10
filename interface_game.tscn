@@ -270,6 +270,10 @@ volume_db = -10.0
 stream = ExtResource("8_34ltr")
 volume_db = -15.0
 
+[node name="ObjectiveUpdateTimer" type="Timer" parent="."]
+autostart = true
+
 [connection signal="mouse_entered" from="GameUI/TabContainer/MessageUI" to="." method="_on_message_ui_mouse_entered"]
 [connection signal="mouse_exited" from="GameUI/TabContainer/MessageUI" to="." method="_on_message_ui_mouse_exited"]
 [connection signal="gui_input" from="GameUI/SidebarUI/HBoxContainer/VBoxContainer/Control/TextureRect" to="." method="_on_texture_rect_gui_input"]
+[connection signal="timeout" from="ObjectiveUpdateTimer" to="." method="_on_objective_update_timer_timeout"]
