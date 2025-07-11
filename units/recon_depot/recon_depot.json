@@ -6,7 +6,7 @@
 	"icon": "res://units/recon_depot/recon_depot_pixel_bare.png",
 	"types": ["structure", "immobile", "production"],
 	"requires": ["warehouse"],
-	"size": 384,
+	"size": 256,
 	"movement_speed": 0,
 	"movement_turn_rate": 0,
 	"health": 2000,

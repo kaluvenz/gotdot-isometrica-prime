@@ -47,6 +47,7 @@ func _setup():
 	
 	_engine.spawn_unit(_engine.PLAYER, Vector2(128,128), "hq")
 	_engine.spawn_unit(2, Vector2(1000,1000), "hq")
+	_engine.spawn_unit(1, Vector2(1200,1000), "constructor")
 	#_engine.spawn_unit(_engine.PLAYER, Vector2(300,100), "recon_depot")
 	#_engine.spawn_unit(_engine.PLAYER, map_to_local(get_used_cells().pick_random()), "squad")
 	#_engine.spawn_unit(_engine.PLAYER, map_to_local(get_used_cells().pick_random()), "hq")

@@ -205,27 +205,27 @@ func initiate_body():
 	
 	$HudNode/SelectedSprite.scale = requested_size / $HudNode/SelectedSprite.texture.get_size().x
 	
-	$AssistCollision/CollisionShape2D.shape.radius = max(requested_size.x, requested_size.y) / 2
-	
 		# Buildings work different than units
 	if stats.types.has("structure"):
 		$BodyCollision/CollisionShape2D.shape = load("res://effects/isometric_shape_2d.tres")		
 		$BodyCollision/CollisionShape2D.scale = Vector2(requested_size.x / 128, requested_size.x / 128)
 		var collision_area_size = $BodyCollision/CollisionShape2D.shape.get_rect().size * Vector2(requested_size.x / 128, requested_size.x / 128)
 		var calculated_entity_size = Vector2(stats.size, stats.size / dimension_scale)
-		var offest = (collision_area_size.y - calculated_entity_size.y)
+		var offest = (collision_area_size.y - calculated_entity_size.y) / 2
 		$BodyCollision.position.y -= offest
 		$BumpCollision.queue_free()
 		$BodySprite.z_index = 6
 		$ShadowSprite.z_index = 0
+		
+		$AssistCollision/CollisionShape2D.shape.radius = max(requested_size.x, requested_size.y) / 2
 		
 		# Find the tiles under the collision poly and set them to a different tile
 		# (that is not passable) and looks like some sort of concrete
 		var points = []
 		var tilemap = _map.get_node("Terrain")
 		for point in $BodyCollision/CollisionShape2D.shape.points:
-			point *= $BodyCollision/CollisionShape2D.scale# * 1.2
-			point -= Vector2(1,1) * $BodyCollision/CollisionShape2D.scale
+			point *= $BodyCollision/CollisionShape2D.scale * 1.1
+			point -= Vector2(1,1) * $BodyCollision/CollisionShape2D.scale * 1.1
 			points.push_back(point)
 		points = _engine.subdivide_kite(points, 5)
 		
@@ -250,6 +250,8 @@ func initiate_body():
 		$ObstacleDetection/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
 		$ObstacleDetection/CollisionShape2D.shape.size.x = 2
 		$ObstacleDetection/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x
+		
+		$AssistCollision/CollisionShape2D.shape.radius = max(requested_size.x, requested_size.y) / 2
 		
 		# Turret Position
 		if stats.has('turret_offset'):
@@ -874,7 +876,9 @@ func unblock_method_1(delta: float) -> void:
 			
 func unblock_method_2() -> void:
 	var behind_point = global_position - Vector2.RIGHT.rotated(rotation) * 200
-	#movement_navigation_points.push_front(behind_point)
+	movement_navigation_points.push_front(behind_point)
+	$NavAgent.target_position = behind_point
+	$NavAgent.get_next_path_position()
 	
 func unblock_method_3(delta: float) -> void:	
 	global_position += (global_position - blocked_maneuver.point) * delta

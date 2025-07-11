@@ -136,6 +136,7 @@ func tile_get_origin_coords(possy):
 	var tile_map = get_node("Terrain")	
 	var cell_coords: Vector2i = tile_map.local_to_map(possy)
 	var snapped_pos: Vector2 = tile_map.map_to_local(cell_coords) - (Vector2(tile_map.tile_set.tile_size) / 2)
+	snapped_pos += Vector2(0,16)
 	return snapped_pos
 	
 func tile_get_global(possy):
