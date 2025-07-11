@@ -67,7 +67,10 @@ func play_level(level):
 	last_level = level	
 	var fade_tween = create_tween()
 	fade_tween.tween_property($MusicPlayer, "volume_db", -80, 2)
-	initiate_game_engine("greenfingers")
+	if level == 1:
+		initiate_game_engine("greenfingers")
+	else:
+		initiate_game_engine("foxhole")
 	
 	
 func quit():

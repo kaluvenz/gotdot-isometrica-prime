@@ -1,5 +1,6 @@
 extends TileMapLayer
 var _engine
+var _map
 var _has_run_setup = false
 
 
@@ -7,6 +8,10 @@ var _has_run_setup = false
 func _ready() -> void:
 	_engine = get_tree().get_nodes_in_group("nodes_engine")[0]
 	_engine.transactions.push_back({"player": _engine.PLAYER, "type": "deposit", "value": 10000})
+	
+	_map = get_tree().get_nodes_in_group("nodes_map")[0]
+	_map.slab_atlas = 17
+	_map.slab_atlas_coords = Vector2(0,4)
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -16,17 +21,7 @@ func _process(delta: float) -> void:
 func _setup():
 	_has_run_setup = true
 	
-	_engine.spawn_unit(_engine.PLAYER, Vector2(0,0), "constructor")
-	_engine.spawn_unit(1, Vector2(0,200), "squad_basic")
-	_engine.spawn_unit(1, Vector2(0,300), "squad_basic")
-	_engine.spawn_unit(1, Vector2(0,300), "squad_basic")
-	_engine.spawn_unit(1, Vector2(100,200), "squad_heavy")
-	_engine.spawn_unit(1, Vector2(200,200), "squad_heavy")
-	_engine.spawn_unit(2, Vector2(0,600), "squad_basic")
-	_engine.spawn_unit(2, Vector2(100,600), "squad_basic")
-	_engine.spawn_unit(2, Vector2(200,400), "squad_heavy")
-	_engine.spawn_unit(2, Vector2(300,700), "jeep")
-	_engine.spawn_unit(2, Vector2(400,800), "tank_medium")
+	_engine.spawn_unit(_engine.PLAYER, map_to_local(Vector2(-25,1)), "constructor")
 	#_engine.spawn_unit(_engine.PLAYER, Vector2(300,100), "recon_depot")
 	#_engine.spawn_unit(_engine.PLAYER, map_to_local(get_used_cells().pick_random()), "squad")
 	#_engine.spawn_unit(_engine.PLAYER, map_to_local(get_used_cells().pick_random()), "hq")

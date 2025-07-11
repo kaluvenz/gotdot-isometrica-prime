@@ -1,0 +1,38 @@
+[gd_scene load_steps=7 format=3 uid="uid://b3pqsstbie2m2"]
+
+[ext_resource type="Texture2D" uid="uid://dg5d1386vidyd" path="res://tiles/trees-blackland/tree1/tree1_00.png" id="1_ev7hh"]
+[ext_resource type="Texture2D" uid="uid://crqcymhx6g26y" path="res://tiles/seasons_tiles.png" id="1_wni8f"]
+[ext_resource type="Texture2D" uid="uid://c6ic0v6au27c8" path="res://tiles/trees-blackland/tree1/tree1_01.png" id="2_wni8f"]
+[ext_resource type="Texture2D" uid="uid://cqlopa7lcrcp8" path="res://tiles/trees-blackland/tree1/tree1_02.png" id="3_6gl78"]
+[ext_resource type="Texture2D" uid="uid://dqk12rsruf2fu" path="res://tiles/trees-blackland/tree1/tree1_03.png" id="4_r1f5v"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_1f1cv"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_ev7hh")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_wni8f")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_6gl78")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_r1f5v")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[node name="Node2D" type="Node2D"]
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(449, -286)
+texture = ExtResource("1_wni8f")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(12, -21)
+sprite_frames = SubResource("SpriteFrames_1f1cv")
+autoplay = "default"

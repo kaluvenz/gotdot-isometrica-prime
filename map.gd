@@ -16,7 +16,9 @@ var fog_update_interval := 0.033  # seconds
 var shroud_layer
 var _area_detector = null
 var _area_detector_last_call = 0
-var oil_tiles = []
+var oil_tiles = null
+var slab_atlas = 0
+var slab_atlas_coords = Vector2(2,7)
 
 
 # Called when the node enters the scene tree for the first time.
@@ -70,7 +72,7 @@ func _process(delta: float) -> void:
 		_area_detector.queue_free()
 		_area_detector = null
 		
-	if oil_tiles.size() == 0:
+	if oil_tiles == null:
 		populate_oil_tiles(get_node("Terrain"))		
 	
 func create_fog_of_war_sprite():
@@ -101,8 +103,9 @@ func reveal_fog_of_war_sprite(player):
 	shader_material["shader_parameter/mask_texture"] = mask_texture	
 	
 func populate_oil_tiles(tilemap_layer: TileMapLayer) -> void:	
+	oil_tiles = []
 	for cell in tilemap_layer.get_used_cells():
-		if tilemap_layer.get_cell_tile_data(cell).get_custom_data("resource_type") == "oil":
+		if tilemap_layer.get_cell_tile_data(cell) != null and tilemap_layer.get_cell_tile_data(cell).get_custom_data("resource_type") == "oil":
 			print("Oil Tile :", Vector2i(cell))
 			oil_tiles.push_front({
 				"cell": Vector2i(cell),

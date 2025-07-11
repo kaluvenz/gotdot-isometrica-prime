@@ -24,3 +24,8 @@ func _on_close_button_pressed() -> void:
 func _on_button_info_pressed() -> void:
 	$Control/VBoxContainer/HBoxContainer/InstructionPanel.show()
 	$Control/VBoxContainer/HBoxContainer/MenuPanel.hide()
+
+
+func _on_button_2_pressed() -> void:
+	var _root = get_tree().get_nodes_in_group("nodes_root")[0];
+	_root.play_level(2)

@@ -228,11 +228,11 @@ func initiate_body():
 			point -= Vector2(1,1) * $BodyCollision/CollisionShape2D.scale * 1.1
 			points.push_back(point)
 		points = _engine.subdivide_kite(points, 5)
-		
+				
 		for tile in points:	
 			var modded_tile = tile + $BodyCollision.global_position
 			var tile_coords = tilemap.local_to_map(modded_tile)
-			tilemap.set_cell(tile_coords, 0, Vector2(2,7))
+			tilemap.set_cell(tile_coords, _map.slab_atlas, _map.slab_atlas_coords)
 			var oil_tiles = _map.oil_tiles.filter(func(r): return r.cell == tile_coords)
 			if oil_tiles.size() > 0 and stats.shortname == "pumpjack":
 				carrying.oil.amount = float(_map.oil_tiles[0].amount)
