@@ -2,42 +2,45 @@
 
 [ext_resource type="Texture2D" uid="uid://rl6ejrkn1235" path="res://units/hq/sprite_sheet_2.png" id="1_hvnrt"]
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_hvnrt"]
+atlas = ExtResource("1_hvnrt")
+region = Rect2(0, 0, 461, 461)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_kdsce"]
 atlas = ExtResource("1_hvnrt")
-region = Rect2(0, 0, 461, 316)
+region = Rect2(461, 0, 461, 461)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_snr3o"]
 atlas = ExtResource("1_hvnrt")
-region = Rect2(461, 0, 461, 316)
+region = Rect2(922, 0, 461, 461)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_ngvid"]
 atlas = ExtResource("1_hvnrt")
-region = Rect2(922, 0, 461, 316)
+region = Rect2(1383, 0, 461, 461)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_jxrxl"]
 atlas = ExtResource("1_hvnrt")
-region = Rect2(1383, 0, 461, 316)
+region = Rect2(1844, 0, 461, 461)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_knjs2"]
 atlas = ExtResource("1_hvnrt")
-region = Rect2(1844, 0, 461, 316)
+region = Rect2(2305, 0, 461, 461)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_51y55"]
 atlas = ExtResource("1_hvnrt")
-region = Rect2(2305, 0, 461, 316)
+region = Rect2(2766, 0, 461, 461)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_s0lt1"]
 atlas = ExtResource("1_hvnrt")
-region = Rect2(2766, 0, 461, 316)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_uicd7"]
-atlas = ExtResource("1_hvnrt")
-region = Rect2(3227, 0, 461, 316)
+region = Rect2(3227, 0, 461, 461)
 
 [resource]
 resource_local_to_scene = true
 animations = [{
 "frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hvnrt")
+}, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_kdsce")
 }, {
@@ -58,9 +61,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_s0lt1")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_uicd7")
 }],
 "loop": true,
 "name": &"idle",
