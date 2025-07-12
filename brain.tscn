@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3 uid="uid://sn8t7hfqvroj"]
+
+[ext_resource type="Script" uid="uid://ch8ev7gd4tvnb" path="res://brain.gd" id="1_42xjx"]
+
+[node name="Brain" type="Node"]
+script = ExtResource("1_42xjx")
+
+[node name="Plan" type="Timer" parent="."]
+wait_time = 60.0
+
+[node name="Act" type="Timer" parent="."]
+wait_time = 5.0
+
+[node name="React" type="Timer" parent="."]
+
+[connection signal="timeout" from="Plan" to="." method="_on_plan_timeout"]
+[connection signal="timeout" from="Act" to="." method="_on_act_timeout"]
+[connection signal="timeout" from="React" to="." method="_on_react_timeout"]

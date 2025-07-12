@@ -1,0 +1,58 @@
+[
+	{
+		"name": "establish",
+		"requires":
+			{
+				"build": ["hq*1", "constructor*1", "warehouse*1", "bowser*2", "pumpjack"],
+				"money": 0,
+			}
+	},	
+	{
+		"name": "defend",
+		"requires":
+			{
+				"build": ["compound", "COMBAT*5"],
+				"money": 0,
+			}
+	},
+	{	
+		"name": "scout",
+		"requires": 
+			{
+				"build": ["radar", "recon_depot", "jeep*2"],
+				"money": 0,
+			}
+	},
+	{		
+		"name": "probe",
+		"requires":
+			{
+				"build": ["armory", "ifv*2"],
+				"money": 0,
+			}
+	},
+	{		
+		"name": "produce",
+		"requires":
+			{
+				"build": ["armor_depot", "tank_medium*3"],
+				"money": 0,
+			}	
+	},
+	{		
+		"name": "expand",
+		"requires":
+			{
+				"build": ["bowser*3"],
+				"money": 0,
+			}
+	},
+	{		
+		"name": "attack",
+		"requires":
+			{
+				"build": ["COMBAT*6"],
+				"money": 0,
+			}	
+	},	
+]

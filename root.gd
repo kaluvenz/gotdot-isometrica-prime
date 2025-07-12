@@ -45,6 +45,8 @@ func load_json(jsonPath):
 		var data = JSON.parse_string(text)
 		if typeof(data) == TYPE_DICTIONARY:
 			return data
+		elif typeof(data) == TYPE_ARRAY:
+			return data			
 		else:
 			return null	
 

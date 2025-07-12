@@ -2,7 +2,7 @@ extends TileMapLayer
 var _engine
 var _map
 var _has_run_setup = false
-
+var brain = null
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -21,7 +21,7 @@ func _process(delta: float) -> void:
 func _setup():
 	_has_run_setup = true
 	
-	_engine.spawn_unit(_engine.PLAYER, map_to_local(Vector2(-25,1)), "constructor")
+	_engine.spawn_unit(_engine.PLAYER, map_to_local(Vector2(-25,1)), "hq")
 	#_engine.spawn_unit(_engine.PLAYER, Vector2(300,100), "recon_depot")
 	#_engine.spawn_unit(_engine.PLAYER, map_to_local(get_used_cells().pick_random()), "squad")
 	#_engine.spawn_unit(_engine.PLAYER, map_to_local(get_used_cells().pick_random()), "hq")
@@ -53,6 +53,10 @@ func _setup():
 	_engine.spawn_unit(2, map_to_local(Vector2(8,-27)), "pumpjack")
 	_engine.spawn_unit(2, map_to_local(Vector2(6,32)), "pumpjack")
 	_engine.spawn_unit(2, map_to_local(Vector2(-1,42)), "pumpjack")
-	_engine.spawn_unit(2, map_to_local(Vector2(23,3)), "tank_medium")
-	_engine.spawn_unit(2, map_to_local(Vector2(21,3)), "tank_medium")
-	_engine.spawn_unit(2, map_to_local(Vector2(19,3)), "tank_medium")
+	var tank1 = _engine.spawn_unit(2, map_to_local(Vector2(23,3)), "tank_medium")
+	var tank2 = _engine.spawn_unit(2, map_to_local(Vector2(21,3)), "tank_medium")
+	var tank3 = _engine.spawn_unit(2, map_to_local(Vector2(19,3)), "tank_medium")
+	
+	brain = load("res://brain.tscn").instantiate()
+	brain.player = 1
+	_engine.add_child(brain)

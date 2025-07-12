@@ -53,6 +53,7 @@ var objectives := []
 var started_at = null
 var current_map = "greenfingers"
 var engine_loaded = false
+var sight = {}
 
 
 # Called when the node enters the scene tree for the first time.
@@ -474,6 +475,9 @@ func process_construction(delta):
 				unit_to_construct.play_sound("global_built")
 			
 			if unit_to_construct.construction_progress >= 100:
+				# Unassign this as a build target
+				for builder in units.filter(func(u): return u.build_target == unit_to_construct):
+					builder.build_target = null
 				unit_to_construct.construction_completed()
 				get_tree().get_nodes_in_group("nodes_interface_game")[0].update_build_options(true)
 			
@@ -518,7 +522,7 @@ func subdivide_kite(corners: Array, divisions: int):
 
 	return points
 	
-func player_number_outstanding_requirements(player, shortname):
+func player_number_outstanding_requirements(player, shortname):	
 	if unit_catelogue[shortname].has("requires"):
 		if unit_catelogue[shortname].requires == null or unit_catelogue[shortname].requires.size() == 0:
 			return []

@@ -36,6 +36,7 @@ func _ready() -> void:
 	shroud_layer.clear()
 	shroud_layer.tile_set = preload("res://tiles/black.tres")
 	shroud_layer.z_index = 100
+	#shroud_layer.hide()
 
 	for x in $Terrain.get_used_cells():
 		shroud_layer.set_cell(x, 1, Vector2i(0,0))
