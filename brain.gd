@@ -191,7 +191,7 @@ func act_do():
 						if unit_list.size() > 0:
 							_engine.move_units(unit_list, random_enemy_building_position, Unit.MOVE_MODE_REPLACE)
 					
-# React to the opposition	
+# React to unexpected events
 func react_do():
 	for visible_unit in _engine.sight[str(player)]:
 		if visible_unit.stats.types.has("structure"):
@@ -200,6 +200,15 @@ func react_do():
 		else:
 			if not known_last_enemy_positions.has(visible_unit.global_position):
 				known_last_enemy_positions.push_back(visible_unit.global_position)
+				
+	# If we have any unbuilt buildings that don't have any building assisters, assign a construction unit to one of them			
+	for unbuild_building in _engine.units.filter(func(u): return u.player == player and u.stats.types.has("structure") and u.is_complete() == false):
+		if unbuild_building.assisters.filter(func(u): return u.player == player and u.stats.types.has("builder")).size() == 0:
+			var free_constructors = _engine.units.filter(func(u): return u.player == player and u.stats.types.has("builder") and u.build_target == null)
+			if free_constructors.size() > 0:
+				free_constructors.pick_random().move_to_build(unbuild_building)
+				
+	
 
 func plan_choose():
 	# Make sure we have a default backup plan

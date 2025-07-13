@@ -374,6 +374,7 @@ func move_to_build(target):
 		play_sound("move")	
 
 func move_to_point(point, mode):
+	build_target = null
 	var auto_gathering = false
 	var collider = _engine.is_point_inside_area(point, "BodyCollision")
 	if collider != null:

@@ -705,6 +705,6 @@ func _on_objective_check_timer_timeout() -> void:
 func process_visible_units_for_player():
 	for unit in units.filter(func(u): return u.player != PLAYER):
 		if sight[str(PLAYER)].has(unit):
-			pass#unit.show()
+			unit.show()
 		else:
-			pass#unit.hide()		
+			unit.hide()		
