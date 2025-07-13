@@ -17,7 +17,12 @@ var _root
 var _engine
 var _map
 var rng
-var last_building = null
+var build_locations = []
+var build_locations_used = []
+var known_building_positions = []
+var known_last_enemy_positions = []
+var map_keypoints = []
+var unused_oil_tiles = []
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -45,24 +50,33 @@ func _on_react_timeout() -> void:
 # Take a look at what we have
 func stocktake_do():
 	if plans == null:
-		if _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "hq").size() > 0:			
-			last_building = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "hq")[0]
 		plans = _root.load_json("res://plan_default.json")
 		$Plan.start()
 		$Act.start()
 		$React.start()
 		plan_do()	
+		build_locations = _map.get_node("Terrain").build_locations.filter(func(l): return l.player == player)[0].coords
 		stocktake_done = true
+		unused_oil_tiles = _map.oil_tiles.duplicate(true)
+		var used_cells = _map.get_node("Terrain").get_used_cells()
+		var cell_count = 0
+		for cell in used_cells:
+			cell_count += 1
+			if cell_count % 10 == 0:
+				map_keypoints.push_back(cell)
 
 # Decide on our strategy for the next minute
 func plan_do():
 	print("Time to Plan!")
 	plan_current = 	plan_choose()
+	# "Forget" last enemy unit positions (as they are probably outdated)
+	known_last_enemy_positions = []
 	print("Chosen plan: ", plan_current.name)
 	
 # Act on our strategy	
 func act_do():
 	print("Time to act!")
+	# First we try to satisfy our plan requirements
 	var requirements = plan_current.requires.build
 	for requirement in requirements:
 		var count = 1
@@ -94,35 +108,98 @@ func act_do():
 						
 						if shortname == "pumpjack":
 							var builder_tile = _map.get_node("Terrain").local_to_map(production_unit.global_position)
-							var oil_tiles = _map.oil_tiles.duplicate(true)
+							var oil_tiles = unused_oil_tiles
 							oil_tiles.sort_custom(func(a, b): return builder_tile.distance_to(a.cell) < builder_tile.distance_to(b.cell))
-							new_structure_position = _map.get_node("Terrain").map_to_local(oil_tiles[0].cell)
+							new_structure_position = _map.get_node("Terrain").map_to_local(unused_oil_tiles.pop_at(0).cell)
+							
 							print("Constructing ", shortname, " on the closet oil tile to my current location")
 						else:
 							
-							if last_building != null:
-								var random_x = randi_range(last_building.stats.size, last_building.stats.size + 128)
-								var random_y = randi_range(-128, 128)
-								new_structure_position = last_building.global_position + Vector2(random_x, random_y)
+							var build_coords = get_build_location()
+							
+							if build_coords != null:
+								new_structure_position = _map.get_node("Terrain").map_to_local(build_coords)
 							else:
 								new_structure_position = production_unit.global_position
 							
 							print("Constructing ", shortname, " at this random position from my current location ", new_structure_position)
 						
 						var new_unit = _engine.spawn_unit(player, new_structure_position, shortname, null, 0)
-						if shortname != "pumpjack":
-							last_building = new_unit
 						production_unit.clear_moves()
 						production_unit.move_to_build(new_unit)
 				else:
 					print("Adding ", shortname, " to the production queue of ", production_unit.stats.shortname)
 					production_unit.build_queue_item_add(shortname)
+	
+			
+			
+	# Now we try to accomplish our job
+	if plan_current.has("job"):
+		if plan_current.job.has("locate"):
+			# We want to look for any enemy production buildings
+			if known_building_positions.size() == 0:
+				# Send some units to go find them
+				for unit in _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "jeep" and u.movement_destinations.size() == 0):
+					print("Sending ", unit.ref, " (", unit.stats.shortname,") out to scout")
+					for key_point in map_keypoints:
+						unit.task = "locate"
+						unit.move_to_point(_map.get_node("Terrain").map_to_local(key_point), Unit.MOVE_MODE_APPEND)
+					map_keypoints.reverse()	
+			
+		if plan_current.job.has("hold"):
+			pass
+						
+		if known_building_positions.size() > 0:
+			var close_known_enemy_building_positions = known_building_positions.duplicate()	
+			var my_producers = _engine.units.filter(func(u): return u.player == player and u.stats.types.has("production"))
+			if my_producers.size() > 0:
+				close_known_enemy_building_positions.sort_custom(func(a,b): return my_producers[0].global_position.distance_to(a) < my_producers[0].global_position.distance_to(b))
+				if close_known_enemy_building_positions.size() > 3:
+					close_known_enemy_building_positions.resize(3)
 			
 					
+			# Take up to 3 of our units that arn't doing anything, and send them to harrass a known structure position			
+			if plan_current.job.has("harass"):
+				var limit = 3
+				var harassers = _engine.units.filter(func(u): return u.player == player and u.task == "harass")
+				if close_known_enemy_building_positions.size() > 0:
+					if harassers.size() < limit:
+						var random_enemy_building_position = close_known_enemy_building_positions.pick_random()
+						var unit_list = []
+						var orders_given = 0
+						for free_unit in _engine.units.filter(func(u): return u.player == player and u.stats.types.has("combat") and u.movement_destinations.size() == 0):
+							if harassers.size() + orders_given < limit:
+								free_unit.task = "harass"
+								unit_list.push_back(free_unit)
+								orders_given += 1
+						if unit_list.size() > 0:
+							_engine.move_units(unit_list, random_enemy_building_position, Unit.MOVE_MODE_REPLACE)
+				
+			if plan_current.job.has("strike"):
+				var limit = 6
+				var harassers = _engine.units.filter(func(u): return u.player == player and u.task == "harass")
+				if close_known_enemy_building_positions.size() > 0:
+					if harassers.size() < limit:
+						var random_enemy_building_position = close_known_enemy_building_positions.pick_random()
+						var unit_list = []
+						var orders_given = 0
+						for free_unit in _engine.units.filter(func(u): return u.player == player and u.stats.types.has("combat") and u.movement_destinations.size() == 0):
+							if harassers.size() + orders_given < limit:
+								free_unit.task = "harass"
+								unit_list.push_back(free_unit)
+								orders_given += 1
+						if unit_list.size() > 0:
+							_engine.move_units(unit_list, random_enemy_building_position, Unit.MOVE_MODE_REPLACE)
 					
 # React to the opposition	
 func react_do():
-	pass		
+	for visible_unit in _engine.sight[str(player)]:
+		if visible_unit.stats.types.has("structure"):
+			if not known_building_positions.has(visible_unit.global_position):
+				known_building_positions.push_back(visible_unit.global_position)
+		else:
+			if not known_last_enemy_positions.has(visible_unit.global_position):
+				known_last_enemy_positions.push_back(visible_unit.global_position)
 
 func plan_choose():
 	# Make sure we have a default backup plan
@@ -157,13 +234,6 @@ func have_unit(shortname, count := 1, include_queued = false):
 	var query
 	var found = 0
 	# shortnames in UPPERCASE are treated as unit types
-	if shortname == shortname.to_upper():
-		query = _engine.units.filter(func(u): return u.player == player and u.stats.types.has(shortname.to_lower()) and u.is_complete())
-	else:
-		query = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == shortname and u.is_complete())
-	
-	found += query.size()
-	
 	if include_queued == true:
 		if shortname == shortname.to_upper():
 			query = _engine.units.filter(func(u): return u.player == player and u.stats.types.has(shortname.to_lower()))
@@ -176,11 +246,18 @@ func have_unit(shortname, count := 1, include_queued = false):
 		for production_unit in production_units:
 			for production_queue_item in production_unit.production_queue:
 				if shortname == shortname.to_upper():
-					query = _engine.unit_catelogue[production_queue_item.shortname].types.has(shortname.to_lower())
+					if _engine.unit_catelogue[production_queue_item.shortname].types.has(shortname.to_lower()):
+						found += 1
 				else:
 					if production_queue_item.shortname == shortname:
 						found += 1
-	
+	else:
+		if shortname == shortname.to_upper():
+			query = _engine.units.filter(func(u): return u.player == player and u.stats.types.has(shortname.to_lower()) and u.is_complete())
+		else:
+			query = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == shortname and u.is_complete())		
+		found += query.size()	
+		
 	if found >= count:
 		return true
 	else:
@@ -192,3 +269,9 @@ func allowed_to_build():
 		if _engine.unit_catelogue[shortname] != null and _engine.player_number_outstanding_requirements(player, shortname).size() == 0:
 			has_tech.push_back(shortname)
 	return has_tech		
+
+func get_build_location():
+	for build_location in build_locations:
+		if not build_locations_used.has(build_location):
+			build_locations_used.push_front(build_location)
+			return build_location

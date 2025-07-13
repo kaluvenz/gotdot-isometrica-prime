@@ -5,6 +5,7 @@
 	"spriteframe_animated": "res://units/squad/infantry_unit.tres",
 	"icon": "res://units/squad/icon.png",
 	"types": ["combat", "mobile", "infantry"],
+	"requires": ["compound"],
 	"size": 50,
 	"movement_speed": 70,
 	"movement_turn_rate": 5,

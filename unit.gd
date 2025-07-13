@@ -14,13 +14,11 @@ var _root
 
 var auto_gathering = false
 var blocked_by = []
-var blocked_maneuver = {
-	"type": null,
-	"until" : 0,
-	"point" : Vector2.ZERO
-}
+var blocked_maneuver
 var blocked_since = null
 var build_target = null
+var task = null
+var sight = []
 
 var colour_schemes = {
 	"base": Color(0, 0, 0, 1),
@@ -95,6 +93,7 @@ var stats := {
 }
 var statuses := []
 var target_current = null
+var target_oppertunity = null
 var turret_rotation_speed = 3
 var velocity := Vector2.ZERO
 var carrying = {"oil": {"amount": 0, "maximum": 0, "acted_at": 0}}
@@ -135,6 +134,9 @@ func _process(delta: float) -> void:
 	if target_current != null and (not is_instance_valid(target_current) or target_current.is_dead == true):
 		target_current = null
 	
+	if target_oppertunity != null and (not is_instance_valid(target_oppertunity) or target_oppertunity.is_dead == true):
+		target_oppertunity = null	
+	
 	work_build_queue(delta)
 	
 	no_orders(delta)
@@ -159,7 +161,14 @@ func _physics_process(delta: float) -> void:
 		make_particles(delta)
 		
 		if stats.weapons.size() > 0:
-			attempt_attack(delta)		
+			var attack_possible = attempt_attack(delta)
+			if attack_possible == false:
+				attempt_attack_driveby(delta)
+		
+		if sight.size() > 0:
+			sight.sort_custom(func(a, b): return global_position.distance_to(a.global_position) < global_position.distance_to(b.global_position))
+			target_oppertunity = sight[0]
+		
 
 func initiate_body():
 	var texture_size
@@ -395,22 +404,29 @@ func fix_blocked(delta: float):
 	var time_retry = 10000
 	var time_now = Time.get_ticks_msec()
 	
-	if time_now - blocked_since >= time_retry:		
-		#print("Blocked for ", int(time_now - blocked_since), "ms -> retry")
-		blocked_since = time_now
-	elif time_now - blocked_since >= time_abandon:		
-		#print("Blocked for ", int(time_now - blocked_since), "ms -> abandoning")
+	if time_now - blocked_since >= time_retry:	
+		# Resets the blocked time and tries again
+		if blocked_maneuver != "retry":
+			#print("Blocked for ", int(time_now - blocked_since), "ms -> retrying")
+			blocked_maneuver = "retry"
+			blocked_since = time_now
+	elif time_now - blocked_since >= time_abandon:				
 		# Sets a new nav point directly behind us, so we rotate, move there and recalculate
-		unblock_method_2()
+		if blocked_maneuver != "rotate":
+			#print("Blocked for ", int(time_now - blocked_since), "ms -> nav correction")
+			blocked_maneuver = "rotate"
+			unblock_method_2()
 		pass
-	elif time_now - blocked_since >= time_push:	
-		#print("Blocked for ", int(time_now - blocked_since), "ms -> pushing")
-		# Attempts a push
-		unblock_method_1(delta)		
-		pass
+	elif time_now - blocked_since >= time_push:			
+		# Attempts to ask the blockers to move
+		if blocked_maneuver != "push":
+			#print("Blocked for ", int(time_now - blocked_since), "ms -> pushing")
+			blocked_maneuver = "push"
+			unblock_method_1()	
 	elif time_now - blocked_since >= time_wait:		
-		#print("Blocked for ", int(time_now - blocked_since), "ms -> waiting")
-		pass			
+		if blocked_maneuver != "wait":
+			blocked_maneuver = "wait"
+			#print("Blocked for ", int(time_now - blocked_since), "ms -> waiting")	
 				
 func move_unit(delta: float):	
 	var target_position = null	
@@ -504,6 +520,7 @@ func calculate_statuses():
 				statuses.erase("building")		
 		
 func update_hud(delta = 0):
+	$SightCollision.rotation_degrees = 360 - rotation_degrees
 	$HudNode.rotation_degrees = 360 - rotation_degrees
 	$HudNode/Control/HBoxContainer/VBoxContainer/Health.value = health / stats.health * 100
 	if construction_progress >= 0 and construction_progress < 100:
@@ -541,11 +558,14 @@ func update_hud(delta = 0):
 		
 func align_turret(delta):
 	var desired_angle
-	if target_current == null:
-		desired_angle = rotation
-	else:
+	if target_current != null:
 		var to_target = target_current.global_position - $TurretRay.global_position
 		desired_angle = to_target.angle()
+	elif target_oppertunity != null:	
+		var to_target = target_oppertunity.global_position - $TurretRay.global_position
+		desired_angle = to_target.angle()		
+	else:
+		desired_angle = rotation
 	
 	var current_angle = $TurretRay.global_rotation
 	var angle_diff = wrapf(desired_angle - current_angle, -PI, PI)
@@ -554,10 +574,12 @@ func align_turret(delta):
 	$TurretRay.global_rotation += clamp(angle_diff, -max_turn, max_turn)
 	
 func attempt_attack(delta):
+		
+	var could_attack = false
 	
 	if target_current == null:
-		return
-				
+		return could_attack
+	
 	var weapons_out_of_range = []
 	var weapons_out_of_arc = []
 	for weapon in stats.weapons:		
@@ -568,14 +590,17 @@ func attempt_attack(delta):
 			if weapon.type == "turret":
 				if is_facing_target($TurretRay, target_current):
 					conduct_fireplan(weapon, target_current)
+					could_attack = true
 			else:
 				if is_facing_target(self, target_current, weapon.arc / 2):
 					conduct_fireplan(weapon, target_current)
+					could_attack = true
 				else:
 					weapons_out_of_arc.push_back(weapon)			
 		else:
 			weapons_out_of_range.push_back(weapon)
 			
+	
 	if weapons_out_of_range.size() > 0 and movement_destinations.size() == 0:
 		weapons_out_of_range.sort_custom(func (w): return w.range < w.range)
 		var weapon = weapons_out_of_range[0]
@@ -595,6 +620,29 @@ func attempt_attack(delta):
 	if weapons_out_of_arc.size() > 0 and movement_destinations.size() == 0:
 		rotate_towards_target(target_current, stats.movement_turn_rate * delta)
 		
+	return could_attack	
+	
+func attempt_attack_driveby(delta):
+	var could_attack = false
+
+	if target_oppertunity == null:
+		return could_attack
+
+	for weapon in stats.weapons:		
+		if not last_attack_time.has(weapon.name):
+			last_attack_time[weapon.name] = 0		
+		var distance = get_distance_to_target(self, target_oppertunity, true)
+		if distance <= weapon.range:
+			if weapon.type == "turret":
+				if is_facing_target($TurretRay, target_oppertunity):
+					conduct_fireplan(weapon, target_oppertunity)
+					could_attack = true
+			else:
+				if is_facing_target(self, target_oppertunity, weapon.arc / 2):
+					conduct_fireplan(weapon, target_oppertunity)
+					could_attack = true
+			
+	return could_attack
 	
 func conduct_fireplan(weapon, target):
 	if Time.get_ticks_msec() / 1000.0 - last_attack_time[weapon.name] >= weapon.reload:
@@ -608,7 +656,7 @@ func conduct_fireplan(weapon, target):
 			if weapon.has("volly_delay"):
 				volly_delay = weapon.volly_delay
 						
-			if is_instance_valid(target_current):					
+			if is_instance_valid(target):					
 				projectile.shooter = self
 				projectile.effect = weapon.effect
 				projectile.speed = weapon.speed
@@ -620,13 +668,15 @@ func conduct_fireplan(weapon, target):
 						var muzzle_flash = muzzle_flash_scene.instantiate()
 						_map.add_child(muzzle_flash)
 						muzzle_flash.fire(shot_origin)					
-				projectile.fire(shot_origin, target_current.global_position)
+				projectile.fire(shot_origin, target.global_position)
 				await get_tree().create_timer(volly_delay).timeout		
 	
 func no_orders(delta):
-	#var targets = _engine.units.filter(func(u): return u != self)
-	#if targets.size() > 0:
-	#	target_current = targets[0]
+	
+	if stats.types.has("combat") and movement_destinations.size() == 0 and target_current == null:
+		if sight.size() > 0:
+			sight.sort_custom(func(a, b): return global_position.distance_to(a.global_position) < global_position.distance_to(b.global_position))
+			target_current = sight[0]
 	
 	# Autoharvest
 	if stats.has("carry_max") and movement_destinations.size() == 0 and stats.carry_max > 0:
@@ -862,19 +912,25 @@ func apply_external_push(push_vector: Vector2) -> void:
 	#if velocity.length() < 1.0:
 		global_position += push_vector
 		
-func unblock_method_1(delta: float) -> void:
+func unblock_method_1() -> void:
 	var forward = Vector2.RIGHT.rotated(rotation)
 	var side = Vector2(0, -1) if abs(rad_to_deg(rotation)) <= 180 else Vector2(0, 1)
 
 	var push_vector = forward * 100.0 + side * 100.0
-	push_vector *= delta
+	#push_vector *= delta
 	
+	#for other_unit in blocked_by:
+		#if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and other_unit.blocked_by.filter(func(u): return u != self).size() == 0:
+			#if not other_unit.stats.types.has("immobile"):
+				#other_unit.apply_external_push(push_vector)
+				
 	for other_unit in blocked_by:
 		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and other_unit.blocked_by.filter(func(u): return u != self).size() == 0:
 			if not other_unit.stats.types.has("immobile"):
-				other_unit.apply_external_push(push_vector)
+				other_unit.move_to_point(other_unit.global_position + push_vector, MOVE_MODE_APPEND)			
 			
 func unblock_method_2() -> void:
+	movement_avoidence_point = null
 	var behind_point = global_position - Vector2.RIGHT.rotated(rotation) * 200
 	movement_navigation_points.push_front(behind_point)
 	$NavAgent.target_position = behind_point
@@ -1038,3 +1094,19 @@ func _on_body_sprite_animation_looped() -> void:
 		if assistings.filter(func(u): return u.player == player and u.is_complete() == false).size() == 0:
 			$BodySprite.stop()
 			$ShadowSprite.stop()
+
+
+func _on_sight_collision_area_entered(area: Area2D) -> void:	
+	if area.name == "BodyCollision":
+		var visible_unit = area.get_parent()
+		if player != visible_unit.player:			
+			_engine.sight[str(player)].push_back(visible_unit)
+			sight.push_back(visible_unit)
+
+
+func _on_sight_collision_area_exited(area: Area2D) -> void:
+	if area.name == "BodyCollision":
+		var visible_unit = area.get_parent()
+		if player != visible_unit.player:	
+			_engine.sight[str(player)].erase(visible_unit)
+			sight.erase(visible_unit)

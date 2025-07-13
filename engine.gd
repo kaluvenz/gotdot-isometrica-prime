@@ -53,7 +53,12 @@ var objectives := []
 var started_at = null
 var current_map = "greenfingers"
 var engine_loaded = false
-var sight = {}
+var sight = {
+	"1": [],
+	"2": [],
+	"3": [],
+	"4": [],
+}
 
 
 # Called when the node enters the scene tree for the first time.
@@ -92,6 +97,7 @@ func _process(delta: float) -> void:
 		process_transactions(delta)
 		process_construction(delta)
 		process_income(delta)
+		process_visible_units_for_player()
 	
 func _post_ready():
 
@@ -239,7 +245,7 @@ func get_node_at_mouse(mouse_pos: Vector2):
 	query.collide_with_areas = true
 	query.collision_mask = 0x00000001
 
-	var result = get_world_2d().direct_space_state.intersect_point(query, 1).filter(func(c): return c.get("collider").name == "BodyCollision")
+	var result = get_world_2d().direct_space_state.intersect_point(query, 8).filter(func(c): return c.get("collider").name == "BodyCollision")
 	if result.size() > 0:
 		return result[0].get("collider").get_parent()  # The actual node
 	return null	
@@ -695,3 +701,10 @@ func process_objectives():
 
 func _on_objective_check_timer_timeout() -> void:
 	process_objectives()
+	
+func process_visible_units_for_player():
+	for unit in units.filter(func(u): return u.player != PLAYER):
+		if sight[str(PLAYER)].has(unit):
+			pass#unit.show()
+		else:
+			pass#unit.hide()		

@@ -4,7 +4,7 @@
 	"spriteframe": "res://units/outpost/outpost_pixel.png",
 	"spriteframe_animated": null,
 	"icon": "res://units/outpost/outpost_pixel.png",
-	"types": ["structure", "immobile", "combat"],
+	"types": ["structure", "immobile", "defensive"],
 	"size": 128,
 	"movement_speed": 0,
 	"movement_turn_rate": 0,

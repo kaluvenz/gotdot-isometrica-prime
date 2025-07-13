@@ -6,10 +6,10 @@
 script = ExtResource("1_42xjx")
 
 [node name="Plan" type="Timer" parent="."]
-wait_time = 60.0
+wait_time = 30.0
 
 [node name="Act" type="Timer" parent="."]
-wait_time = 5.0
+wait_time = 4.0
 
 [node name="React" type="Timer" parent="."]
 

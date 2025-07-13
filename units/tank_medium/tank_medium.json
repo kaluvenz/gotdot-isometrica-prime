@@ -5,6 +5,7 @@
 	"spriteframe_animated": "res://units/tank_medium/tank_medium_hq.tres",
 	"icon": "res://units/tank_medium/icon.png",
 	"types": ["combat", "mobile"],
+	"requires": ["armor_depot"],
 	"size": 140,
 	"movement_speed": 100,
 	"movement_turn_rate": 5,

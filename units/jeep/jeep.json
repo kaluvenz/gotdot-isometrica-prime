@@ -6,6 +6,7 @@
 	"icon": "res://units/jeep/icon.png",
 	"types": ["combat", "mobile"],
 	"size": 80,
+	"requires": ["recon_depot"],
 	"movement_speed": 160,
 	"movement_turn_rate": 6,
 	"health": 120,

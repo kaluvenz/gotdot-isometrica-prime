@@ -21,7 +21,8 @@
 			{
 				"build": ["radar", "recon_depot", "jeep*2"],
 				"money": 0,
-			}
+			},
+		"job": ["locate"]
 	},
 	{		
 		"name": "probe",
@@ -29,7 +30,8 @@
 			{
 				"build": ["armory", "ifv*2"],
 				"money": 0,
-			}
+			},
+		"job": ["locate", "harass"]
 	},
 	{		
 		"name": "produce",
@@ -37,15 +39,19 @@
 			{
 				"build": ["armor_depot", "tank_medium*3"],
 				"money": 0,
-			}	
+			}
+			,
+		"job": ["hold"]
 	},
 	{		
 		"name": "expand",
 		"requires":
 			{
-				"build": ["bowser*3"],
+				"build": ["bowser*3", "pumpjack*2"],
 				"money": 0,
-			}
+			},
+		"job": ["locate", "harass"]
+			
 	},
 	{		
 		"name": "attack",
@@ -53,6 +59,7 @@
 			{
 				"build": ["COMBAT*6"],
 				"money": 0,
-			}	
+			},			
+		"job": ["locate", "strike"]
 	},	
 ]
