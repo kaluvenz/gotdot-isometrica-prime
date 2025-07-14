@@ -97,6 +97,7 @@ var target_oppertunity = null
 var turret_rotation_speed = 3
 var velocity := Vector2.ZERO
 var carrying = {"oil": {"amount": 0, "maximum": 0, "acted_at": 0}}
+var rally_point = null
 @onready var progress_bar_stylebox_theme = load("res://effects/progress_bar_resources.tres")
 
 
@@ -384,19 +385,22 @@ func move_to_point(point, mode):
 		remove_child(related_template)
 		related_template.queue_free()
 	
-	if mode == MOVE_MODE_APPEND:
-		movement_destinations.push_back(point)
-	elif mode == MOVE_MODE_REPLACE:
-		movement_navigation_points.clear()
-		movement_destinations.clear()
-		movement_destinations.push_front(point)
-		movement_avoidence_point = null
-	
-	# If we have multiple units selected, we only play these sounds if we are the first unit of each type
-	var matching_type_units = _engine.units.filter(func(u): return u.player == player and u.selected == true and u.stats.shortname == stats.shortname)	
-	if matching_type_units.size() > 0 and matching_type_units[0] == self:
-		play_sound("affirmative")
-		play_sound("move")
+	if stats.types.has("immobile") and stats.types.has("production"):
+		rally_point = point
+	else:
+		if mode == MOVE_MODE_APPEND:
+			movement_destinations.push_back(point)
+		elif mode == MOVE_MODE_REPLACE:
+			movement_navigation_points.clear()
+			movement_destinations.clear()
+			movement_destinations.push_front(point)
+			movement_avoidence_point = null
+		
+		# If we have multiple units selected, we only play these sounds if we are the first unit of each type
+		var matching_type_units = _engine.units.filter(func(u): return u.player == player and u.selected == true and u.stats.shortname == stats.shortname)	
+		if matching_type_units.size() > 0 and matching_type_units[0] == self:
+			play_sound("affirmative")
+			play_sound("move")
 				
 func fix_blocked(delta: float):
 	var time_wait = 0
@@ -1005,9 +1009,10 @@ func work_build_queue(delta):
 func work_build_complete(shortname):
 	_engine.play_sound("complete")
 	var new_unit = _engine.spawn_unit(player, global_position, shortname, 270)
-	var deploy_location = global_position + Vector2(0, -200)
+	if rally_point == null:
+		rally_point = global_position + Vector2(0, -200)
 	new_unit.collision_bypassed_until_exit_from = self
-	new_unit.movement_destinations.push_front(deploy_location)			
+	new_unit.movement_destinations.push_front(rally_point)			
 	
 func build_queue_item_add(shortname, related_button = null):
 	if _engine.globals_get(player, "money") != null and _engine.get_unit_stats(shortname).production_cost <= _engine.globals_get(player, "money"):

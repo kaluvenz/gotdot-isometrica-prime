@@ -34,6 +34,7 @@ var message_presets = {
 	"NOT_ENOUGH_FUNDS": "Insufficent Funds",
 	"UNMET_REQUIREMENTS": "You do not meet the requirements (missing ___MISSING___)"
 }
+var destination_markers = {}
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -62,6 +63,11 @@ func _process(delta: float) -> void:
 	update_minimap()
 	update_build_options(false)
 	draw_placement()
+	for unit in _engine.units:
+			if unit.player == _engine.PLAYER and unit.selected == true:
+				draw_destination_marker(unit)
+			elif unit.player == _engine.PLAYER and unit.selected == false:
+				hide_destination_marker(unit) 		
 	
 func post_message(message: Dictionary):
 	var live_message = message_scene.instantiate()	
@@ -410,3 +416,37 @@ func _on_message_ui_mouse_exited() -> void:
 
 func _on_objective_update_timer_timeout() -> void:	
 	build_objectives()
+
+func draw_destination_marker(unit):	
+	if unit.movement_destinations.size() > 0 or unit.rally_point != null:
+		# We should show a marker. Do we have one?
+		if destination_markers.has(unit) == false:
+			# Make one and store it
+			var copy = _map.get_node("DestinationMarker").duplicate()
+			if unit.rally_point != null:
+				copy.global_position = unit.rally_point
+			else:	
+				copy.global_position = unit.movement_destinations.front()
+			_map.add_child(copy)
+			destination_markers[unit] = copy
+		else:
+			if unit.rally_point != null:
+				destination_markers[unit].global_position = unit.rally_point				
+			else:	
+				destination_markers[unit].global_position = unit.movement_destinations.front()
+				
+			destination_markers[unit].get_node("Line").points = [destination_markers[unit].get_node("Line").to_local(unit.global_position), destination_markers[unit].get_node("Line").to_local(destination_markers[unit].global_position)]	
+				
+			if destination_markers[unit].visible == false:	
+				destination_markers[unit].visible = true
+	else:
+		#Do we have a marker?
+		if destination_markers.has(unit) == true:
+			if is_instance_valid(destination_markers[unit]):
+				destination_markers[unit].queue_free()
+			destination_markers.erase(unit)
+			
+func hide_destination_marker(unit):
+	if destination_markers.has(unit) == true:
+		if destination_markers[unit].visible == true:	
+				destination_markers[unit].visible = false

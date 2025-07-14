@@ -1,10 +1,64 @@
-[gd_scene load_steps=4 format=3 uid="uid://dnowodpsdy3i5"]
+[gd_scene load_steps=14 format=3 uid="uid://dnowodpsdy3i5"]
 
 [ext_resource type="Script" uid="uid://dfofk2csdprgd" path="res://map.gd" id="1_wijl4"]
 [ext_resource type="Shader" uid="uid://2miwx7p74uyx" path="res://textures/fog.gdshader" id="2_wijl4"]
+[ext_resource type="Texture2D" uid="uid://b50i6yeirmq5v" path="res://cursors/attack/1.png" id="3_sb2pt"]
+[ext_resource type="Texture2D" uid="uid://bprhlyu8d4hiy" path="res://cursors/attack/2.png" id="4_0t07s"]
+[ext_resource type="Texture2D" uid="uid://dvnqbju4c5llc" path="res://cursors/attack/3.png" id="5_6qsgm"]
+[ext_resource type="Texture2D" uid="uid://bjb01xcr0onkr" path="res://cursors/move/1.png" id="6_ooc2g"]
+[ext_resource type="Texture2D" uid="uid://dbt3o8dphjlb2" path="res://cursors/move/2.png" id="7_2wwcf"]
+[ext_resource type="Texture2D" uid="uid://b8ve8c6w06llh" path="res://cursors/move/3.png" id="8_wbpbn"]
+[ext_resource type="Texture2D" uid="uid://bt2bg2u52lstp" path="res://cursors/select/1.png" id="9_a6rn7"]
+[ext_resource type="Texture2D" uid="uid://c3j47uuaokuii" path="res://cursors/select/2.png" id="10_4on3e"]
+[ext_resource type="Texture2D" uid="uid://dvgbwt8fpe1qo" path="res://cursors/select/3.png" id="11_bssq0"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_e0an3"]
 shader = ExtResource("2_wijl4")
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_jk4ss"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_sb2pt")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_0t07s")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_6qsgm")
+}],
+"loop": true,
+"name": &"attack",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_ooc2g")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_2wwcf")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_wbpbn")
+}],
+"loop": true,
+"name": &"move",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("9_a6rn7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_4on3e")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_bssq0")
+}],
+"loop": true,
+"name": &"select",
+"speed": 5.0
+}]
 
 [node name="Node2D" type="Node2D"]
 script = ExtResource("1_wijl4")
@@ -14,3 +68,16 @@ light_mask = 2
 visibility_layer = 513
 z_index = 1001
 material = SubResource("ShaderMaterial_e0an3")
+
+[node name="DestinationMarker" type="Node2D" parent="."]
+
+[node name="DestinationMarkerSprite" type="AnimatedSprite2D" parent="DestinationMarker"]
+scale = Vector2(0.5, 0.5)
+sprite_frames = SubResource("SpriteFrames_jk4ss")
+animation = &"move"
+autoplay = "move"
+
+[node name="Line" type="Line2D" parent="DestinationMarker"]
+width = 2.0
+default_color = Color(1, 1, 1, 0.509804)
+texture_mode = 1
