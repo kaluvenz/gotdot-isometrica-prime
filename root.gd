@@ -4,11 +4,20 @@ var interface
 var menu_instance
 var loading_screen
 var last_level
+var playlist = []
+var current_track = 0
+var current_track_name
+var last_volume_level
+var music_theme = "intro"
+var fade_tween = create_tween()
+@onready var audio_player = $MusicPlayer
 
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
-	add_to_group("nodes_root")		
+	add_to_group("nodes_root")
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Master"), -6)	
+	music_player_init()			
 	load_menu()
 	initiate_loading_screen()
 
@@ -62,17 +71,19 @@ func game_end(is_successful, statistics):
 	pass	
 
 func load_menu():
+	$Camera2D.global_position = Vector2(0,0)
 	menu_instance = preload("res://ui/menu.tscn").instantiate()
 	add_child(menu_instance)
 
 func play_level(level):
-	last_level = level	
-	var fade_tween = create_tween()
+	last_level = level
+	last_volume_level = $MusicPlayer.volume_db			
 	fade_tween.tween_property($MusicPlayer, "volume_db", -80, 2)
-	if level == 1:
-		initiate_game_engine("greenfingers")
-	else:
-		initiate_game_engine("foxhole")
+	initiate_game_engine("foxhole")
+	#if level == 1:
+		#initiate_game_engine("greenfingers")
+	#else:
+		#initiate_game_engine("foxhole")
 	
 	
 func quit():
@@ -97,3 +108,80 @@ func pause():
 func unpause():
 	get_tree().paused = false
 	menu_instance.queue_free()	
+	
+func music_player_init():
+	playlist = load_playlist()
+	play_track(pick_suitable_track().pick_random())
+
+func play_track(index):
+	if index != null:
+		if index >= 0 and index < playlist.size():
+			current_track_name = playlist[index].name
+			audio_player.stream = playlist[index].resource
+			audio_player.play()
+
+func skip_track():
+	current_track += 1
+	if current_track >= playlist.size():
+		current_track = 0
+	play_track(current_track)	
+
+func get_current_track_name():
+	return current_track_name
+	
+func load_playlist() -> Array:
+	var playlist := []
+	playlist.push_back({
+		"name": "Isometrica Theme",
+		"resource": load("res://music/isometrica.mp3"),
+		"tags": ["intro", "battle"]
+	})
+	playlist.push_back({
+		"name": "March of the Steel Beasts",
+		"resource": load("res://music/march-of-the-steel-beasts.mp3"),
+		"tags": ["battle"]
+	})	
+	playlist.push_back({
+		"name": "Shadows in the Forge",
+		"resource": load("res://music/shadows-in-the-forge.mp3"),
+		"tags": ["peace"]
+	})	
+	playlist.push_back({
+		"name": "Rusted Resolve",
+		"resource": load("res://music/rusted_resolve.mp3"),
+		"tags": ["peace"]
+	})	
+	playlist.push_back({
+		"name": "From Fragments to Ashes",
+		"resource": load("res://music/from-fragments-to-ashes.mp3"),
+		"tags": ["battle"]
+	})
+	playlist.push_back({
+		"name": "No Warning for War",
+		"resource": load("res://music/no-warning-for-war.mp3"),
+		"tags": ["battle"]
+	})	
+	
+	return playlist	
+
+
+func _on_music_player_finished() -> void:
+	var suitable_indexes = pick_suitable_track(current_track_name)	
+				
+	if suitable_indexes.size() > 0:
+		play_track(suitable_indexes.pick_random())
+		
+func pick_suitable_track(exclude = null):
+	var suitable_indexes = []
+	# Look for a track in the appropiate style
+	for track in playlist:
+		if track.tags.has(music_theme) and (exclude == null or (exclude != null and track.name != exclude)):				
+			suitable_indexes.push_back(playlist.find(track))
+	
+	# Look for any track		
+	if suitable_indexes.size() == 0:
+		for track in playlist:
+			if track.name != current_track_name:				
+				suitable_indexes.push_back(playlist.find(track))
+				
+	return suitable_indexes		

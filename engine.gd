@@ -59,6 +59,7 @@ var sight = {
 	"3": [],
 	"4": [],
 }
+var unit_deaths = []
 
 
 # Called when the node enters the scene tree for the first time.
@@ -66,18 +67,13 @@ func _ready() -> void:
 	add_to_group("nodes_engine")
 	_root = get_tree().get_nodes_in_group("nodes_root")[0]
 	
-	
-	
 	#preload_units()
 	_root.loading_screen.start()
 	var thread := Thread.new()
 	thread.start(_threaded_preload_units)
 
 func _threaded_preload_units():
-	
-	
 	preload_units()
-
 	# When it's done, call back to main thread to continue
 	call_deferred("_on_units_preloaded")
 	
@@ -98,15 +94,24 @@ func _process(delta: float) -> void:
 		process_construction(delta)
 		process_income(delta)
 		process_visible_units_for_player()
+		process_unit_deaths()
 	
 func _post_ready():
+
+	_root.fade_tween.kill()
+	_root.audio_player.volume_db = _root.last_volume_level
+	_root.music_theme = "peace"
+	var suitable_track_indexes = _root.pick_suitable_track()	
+				
+	if suitable_track_indexes.size() > 0:
+		_root.play_track(suitable_track_indexes.pick_random())
 
 	game_map = load("res://map.tscn").instantiate()
 	game_map.map_name = current_map
 	add_child(game_map)
 
 	_root.interface = load("res://interface_game.tscn").instantiate()
-	_root.add_child(_root.interface)	
+	_root.add_child(_root.interface)
 	
 	var game_map_copy = game_map.get_node("Terrain").duplicate()
 	game_map_copy.set_script(null)
@@ -147,7 +152,7 @@ func spawn_unit(player, pos: Vector2, shortname = null, rotation_deg = null, con
 	if rotation_deg != null:
 		unit_instance.rotation_degrees = rotation_deg
 	unit_instance.stats = get_unit_stats(shortname)
-	unit_instance.ref = Time.get_ticks_usec()
+	unit_instance.ref = unit_instance.stats.shortname+"_"+str(Time.get_ticks_usec()).md5_text()
 	unit_instance.construction_progress = construction_progress	
 	game_map.add_child(unit_instance)
 	unit_instance.update_facing()
@@ -245,7 +250,7 @@ func get_node_at_mouse(mouse_pos: Vector2):
 	query.collide_with_areas = true
 	query.collision_mask = 0x00000001
 
-	var result = get_world_2d().direct_space_state.intersect_point(query, 8).filter(func(c): return c.get("collider").name == "BodyCollision")
+	var result = get_world_2d().direct_space_state.intersect_point(query, 32).filter(func(c): return c.get("collider").name == "BodyCollision")
 	if result.size() > 0:
 		return result[0].get("collider").get_parent()  # The actual node
 	return null	
@@ -708,3 +713,12 @@ func process_visible_units_for_player():
 			unit.show()
 		else:
 			unit.hide()		
+
+func process_unit_deaths():
+	var fifteen_seconds_ago = Time.get_ticks_msec() - 15000
+	var recent_unit_deaths = unit_deaths.filter(func(d): return d > fifteen_seconds_ago)
+	if recent_unit_deaths.size() > 1:
+		_root.music_theme = "battle"
+	else:	
+		_root.music_theme = "peace"	
+			

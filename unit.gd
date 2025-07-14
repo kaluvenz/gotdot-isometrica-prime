@@ -98,6 +98,7 @@ var turret_rotation_speed = 3
 var velocity := Vector2.ZERO
 var carrying = {"oil": {"amount": 0, "maximum": 0, "acted_at": 0}}
 var rally_point = null
+var meta_data = {}
 @onready var progress_bar_stylebox_theme = load("res://effects/progress_bar_resources.tres")
 
 
@@ -239,15 +240,21 @@ func initiate_body():
 			points.push_back(point)
 		points = _engine.subdivide_kite(points, 5)
 				
+		var tile_swaps = []		
 		for tile in points:	
 			var modded_tile = tile + $BodyCollision.global_position
 			var tile_coords = tilemap.local_to_map(modded_tile)
+			tile_swaps.push_back({
+				"coords": tile_coords,
+				"source_id": tilemap.get_cell_source_id(tile_coords),
+				"atlas_cords": tilemap.get_cell_atlas_coords(tile_coords),
+			})
 			tilemap.set_cell(tile_coords, _map.slab_atlas, _map.slab_atlas_coords)
 			var oil_tiles = _map.oil_tiles.filter(func(r): return r.cell == tile_coords)
 			if oil_tiles.size() > 0 and stats.shortname == "pumpjack":
 				carrying.oil.amount = float(_map.oil_tiles[0].amount)
 				carrying.oil.maximum = float(_map.oil_tiles[0].amount)	
-				
+		meta_data.set("tile_swaps", tile_swaps)		
 				
 		# Reduce the size of the collider a touch to help smooth collisions		
 		$BodyCollision.scale = Vector2(0.8, 0.8)
@@ -406,15 +413,16 @@ func fix_blocked(delta: float):
 	var time_wait = 0
 	var time_push = 1000
 	var time_abandon = 4000
-	var time_retry = 10000
+	var time_magic = 10000
 	var time_now = Time.get_ticks_msec()
 	
-	if time_now - blocked_since >= time_retry:	
+	if time_now - blocked_since >= time_magic:	
 		# Resets the blocked time and tries again
-		if blocked_maneuver != "retry":
-			#print("Blocked for ", int(time_now - blocked_since), "ms -> retrying")
-			blocked_maneuver = "retry"
+		if blocked_maneuver != "magic":
+			#print("Blocked for ", int(time_now - blocked_since), "ms -> magic")
+			blocked_maneuver = "magic"			
 			blocked_since = time_now
+			unblock_method_3()			
 	elif time_now - blocked_since >= time_abandon:				
 		# Sets a new nav point directly behind us, so we rotate, move there and recalculate
 		if blocked_maneuver != "rotate":
@@ -934,16 +942,16 @@ func unblock_method_1() -> void:
 			if not other_unit.stats.types.has("immobile"):
 				other_unit.move_to_point(other_unit.global_position + push_vector, MOVE_MODE_APPEND)			
 			
+func unblock_method_3() -> void:
+	# Manual unblock (we might pass through somethings but this is a worse case scenario)
+	blocked_by = []			
+			
 func unblock_method_2() -> void:
 	movement_avoidence_point = null
 	var behind_point = global_position - Vector2.RIGHT.rotated(rotation) * 200
 	movement_navigation_points.push_front(behind_point)
 	$NavAgent.target_position = behind_point
 	$NavAgent.get_next_path_position()
-	
-func unblock_method_3(delta: float) -> void:	
-	global_position += (global_position - blocked_maneuver.point) * delta
-	update_facing()
 
 func take_damage(damage, unit_responsible):
 	health -= damage	
@@ -955,6 +963,7 @@ func take_damage(damage, unit_responsible):
 			target_current = unit_responsible
 			
 func death():
+	_engine.unit_deaths.push_back(Time.get_ticks_msec())
 	target_current = null
 	is_dead = true
 	movement_destinations.clear()
@@ -974,6 +983,14 @@ func death():
 	$StructureShadowSprite.hide()
 	$ShadowSprite.hide()
 	play_sound("died")
+	
+	# Flip any swapped tiles back
+	if meta_data.has("tile_swaps"):
+		var tilemap = _map.get_node("Terrain")
+		for tile_swap in meta_data.tile_swaps:
+			if tile_swap.has_all(["coords", "source_id", "atlas_coords"]):
+				tilemap.set_cell(tile_swap.coords, tile_swap.source_id, tile_swap.atlas_coords)
+	
 	# Create a tween
 	var tween = create_tween()
 	tween.tween_property($StructureSprite, "modulate:a", 0.0, 1.0)
@@ -1007,7 +1024,8 @@ func work_build_queue(delta):
 			production_queue.remove_at(0)	
 			
 func work_build_complete(shortname):
-	_engine.play_sound("complete")
+	if player == _engine.PLAYER:		
+		_engine.play_sound("complete")
 	var new_unit = _engine.spawn_unit(player, global_position, shortname, 270)
 	if rally_point == null:
 		rally_point = global_position + Vector2(0, -200)

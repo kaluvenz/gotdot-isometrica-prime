@@ -10,7 +10,7 @@
 	"movement_turn_rate": 0,
 	"health": 1400,
 	"weapons": [
-		{"name": "hmg", "arc": 360, "volly": 4, "reload": 3, "damage": 30, "range": 500, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-heavy.mp3"}
+		{"name": "hmg", "arc": 360, "volly": 4, "reload": 2, "damage": 50, "range": 500, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/mg-heavy.mp3"}
 	],
 	"requires": ["compound"],
 	"sounds_selected": ["res://sounds/voice/yup1.wav", "res://sounds/voice/yup2.wav"],
@@ -18,6 +18,6 @@
 	"sounds_move": [],
 	"sounds_arrived": [],
 	"sounds_died": ["res://sounds/other/explode.wav"],
-	"production_cost": 2000,
-	"production_time": 20,
+	"production_cost": 800,
+	"production_time": 10,
 }

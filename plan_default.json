@@ -11,15 +11,15 @@
 		"name": "defend",
 		"requires":
 			{
-				"build": ["compound", "COMBAT*5"],
+				"build": ["compound", "COMBAT*3"],
 				"money": 0,
 			}
-	},
+	},	
 	{	
 		"name": "scout",
 		"requires": 
 			{
-				"build": ["radar", "recon_depot", "jeep*2"],
+				"build": ["radar", "recon_depot", "jeep*1", "COMBAT*3"],
 				"money": 0,
 			},
 		"job": ["locate"]
@@ -58,6 +58,15 @@
 		"requires":
 			{
 				"build": ["COMBAT*6"],
+				"money": 0,
+			},			
+		"job": ["locate", "strike"]
+	},	
+	{		
+		"name": "demolish",
+		"requires":
+			{
+				"build": ["COMBAT*12"],
 				"money": 0,
 			},			
 		"job": ["locate", "strike"]

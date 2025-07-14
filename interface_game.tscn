@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://et5dm77stkso"]
+[gd_scene load_steps=13 format=3 uid="uid://et5dm77stkso"]
 
 [ext_resource type="Script" uid="uid://cd3iojfrtaprj" path="res://interface_game.gd" id="1_70wfi"]
 [ext_resource type="Texture2D" uid="uid://cjbu4awe0ajsj" path="res://textures/9ui.png" id="2_3obxv"]
@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://bbqrnp453tpdw" path="res://textures/mapframe.png" id="5_judwh"]
 [ext_resource type="AudioStream" uid="uid://chy8inqsupjyt" path="res://sounds/other/income.wav" id="7_2hmol"]
 [ext_resource type="AudioStream" uid="uid://dtfhjbkfdkmji" path="res://sounds/other/error.wav" id="8_34ltr"]
+[ext_resource type="PackedScene" uid="uid://xy587jxwkk4r" path="res://ui/music_player.tscn" id="8_lrep8"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ey730"]
 shader = ExtResource("4_dfs0e")
@@ -227,6 +228,9 @@ columns = 3
 
 [node name="MarginContainer2" type="MarginContainer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer/HBoxContainer"]
 custom_minimum_size = Vector2(10, 0)
+layout_mode = 2
+
+[node name="MusicPlayer" parent="GameUI/SidebarUI/HBoxContainer/VBoxContainer" instance=ExtResource("8_lrep8")]
 layout_mode = 2
 
 [node name="MarginContainerRight" type="MarginContainer" parent="GameUI/SidebarUI/HBoxContainer"]

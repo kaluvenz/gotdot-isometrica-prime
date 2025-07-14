@@ -35,6 +35,7 @@ var message_presets = {
 	"UNMET_REQUIREMENTS": "You do not meet the requirements (missing ___MISSING___)"
 }
 var destination_markers = {}
+var music_ui
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -56,12 +57,16 @@ func _ready() -> void:
 	
 	$GameUI/TabContainer.get_tab_bar().set_tab_title(0, "Message Log")
 	$GameUI/TabContainer.get_tab_bar().set_tab_title(1, "Objectives")
+		
+	music_ui = $GameUI/SidebarUI/HBoxContainer/VBoxContainer/MusicPlayer/MusicContainer
+	music_ui.get_node("VBoxContainer/Volume").value = db_to_linear(_root.audio_player.volume_db) * 100	
 	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	update_cursor()
 	update_minimap()
 	update_build_options(false)
+	update_music_player()
 	draw_placement()
 	for unit in _engine.units:
 			if unit.player == _engine.PLAYER and unit.selected == true:
@@ -450,3 +455,19 @@ func hide_destination_marker(unit):
 	if destination_markers.has(unit) == true:
 		if destination_markers[unit].visible == true:	
 				destination_markers[unit].visible = false
+				
+func update_music_player():
+	if _root.audio_player.playing == true:
+		if _root.audio_player.stream_paused == true:
+			music_ui.get_node("Buttons/Play").text = "Resume"
+		else:
+			music_ui.get_node("Buttons/Play").text = "Pause"	
+	else:
+		music_ui.get_node("Buttons/Play").text = "Play"
+	
+	if _root.audio_player.playing == true:
+		music_ui.get_node("Buttons/Stop").disabled
+		
+	music_ui.get_node("VBoxContainer/Label").text = _root.get_current_track_name()
+	music_ui.get_node("VBoxContainer/ProgressBar").value = int(_root.audio_player.get_playback_position())
+	music_ui.get_node("VBoxContainer/ProgressBar").max_value = int(_root.audio_player.stream.get_length())
