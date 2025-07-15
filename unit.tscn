@@ -187,6 +187,10 @@ debug_path_custom_line_width = 1.0
 [node name="BlockTimer" type="Timer" parent="."]
 one_shot = true
 
+[node name="MoveLogTimer" type="Timer" parent="."]
+wait_time = 10.0
+autostart = true
+
 [connection signal="animation_looped" from="BodySprite" to="." method="_on_body_sprite_animation_looped"]
 [connection signal="area_entered" from="BumpCollision" to="." method="_on_bump_collision_area_entered"]
 [connection signal="area_exited" from="BumpCollision" to="." method="_on_bump_collision_area_exited"]
@@ -200,3 +204,4 @@ one_shot = true
 [connection signal="target_reached" from="NavAgent" to="." method="_on_nav_agent_target_reached"]
 [connection signal="waypoint_reached" from="NavAgent" to="." method="_on_nav_agent_waypoint_reached"]
 [connection signal="timeout" from="BlockTimer" to="." method="_on_block_timer_timeout"]
+[connection signal="timeout" from="MoveLogTimer" to="." method="_on_move_log_timer_timeout"]

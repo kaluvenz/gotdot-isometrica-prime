@@ -24,6 +24,7 @@ var known_last_enemy_positions = []
 var map_keypoints = []
 var unused_oil_tiles = []
 var debug = false
+var default_rally = null
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -126,6 +127,8 @@ func act_do():
 						
 						var new_unit = _engine.spawn_unit(player, new_structure_position, shortname, null, 0)
 						new_unit.meta_data.set('tile_coords', build_coords)
+						if default_rally != null:
+							new_unit.rally_point = default_rally
 						production_unit.clear_moves()
 						production_unit.move_to_build(new_unit)
 				else:

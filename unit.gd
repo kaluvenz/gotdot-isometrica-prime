@@ -19,6 +19,7 @@ var blocked_since = null
 var build_target = null
 var task = null
 var sight = []
+var move_log = []
 
 var colour_schemes = {
 	"base": Color(0, 0, 0, 1),
@@ -155,6 +156,8 @@ func _physics_process(delta: float) -> void:
 			else:
 				is_moving = false
 				velocity = Vector2.ZERO
+		
+		#stuck_detector()
 		
 		if stats.weapons.filter(func(w): return w.type == "turret").size() > 0:
 			align_turret(delta)
@@ -1134,3 +1137,26 @@ func _on_sight_collision_area_exited(area: Area2D) -> void:
 		if player != visible_unit.player:	
 			_engine.sight[str(player)].erase(visible_unit)
 			sight.erase(visible_unit)
+
+func stuck_detector():
+	# dosn't work
+	
+	# If we're tagged as moving but our destination has remained unchanged, and our current position has remained unchanged
+	# we must be stuck, so we'll instead move back to base
+	if is_moving == true:
+		if move_log.size() >= 2:
+			if move_log[0] == move_log[1]:
+				var hqs = _engine.units.filter(func(u): return u.player == player and u.stats.shortname == "hq")
+				if hqs.size() > 0:
+					move_to_point(hqs[0].global_position, MOVE_MODE_REPLACE)
+
+
+func _on_move_log_timer_timeout() -> void:
+	move_log.push_back({
+		"attempted_position": movement_destinations.front(),
+		"current_position": global_position			
+	})
+	
+	# Only keep the last three positions
+	if move_log.size() > 3:
+		move_log.resize(3)

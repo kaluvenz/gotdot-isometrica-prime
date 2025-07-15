@@ -712,7 +712,7 @@ func process_visible_units_for_player():
 		if sight[str(PLAYER)].has(unit):
 			unit.show()
 		else:
-			unit.hide()		
+			pass#unit.hide()		
 
 func process_unit_deaths():
 	var fifteen_seconds_ago = Time.get_ticks_msec() - 15000
