@@ -461,7 +461,8 @@ func stamp_blueprint(shortname, constructor, build_pos, incoming_sprite):
 					constructor.build_target = new_unit
 					constructor.clear_moves()
 				else:
-					_interface_game.post_message(_interface_game.craft_message("NOT_ENOUGH_FUNDS", "error"))
+					if constructor.player == PLAYER:
+						_interface_game.post_message(_interface_game.craft_message("NOT_ENOUGH_FUNDS", "error"))
 				remove_child(stamp_template)
 				stamp_template.queue_free()
 	)
@@ -712,7 +713,7 @@ func process_visible_units_for_player():
 		if sight[str(PLAYER)].has(unit):
 			unit.show()
 		else:
-			pass#unit.hide()		
+			unit.hide()		
 
 func process_unit_deaths():
 	var fifteen_seconds_ago = Time.get_ticks_msec() - 15000

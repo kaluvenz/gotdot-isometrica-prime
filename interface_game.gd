@@ -296,19 +296,21 @@ func _on_production_button_input(event, button):
 			button.production_unit.build_queue_item_remove(button.production_choice)
 		
 func update_funds_display(actual_funds: int):
-	if actual_funds > displayed_funds:
-		trigger_sound()
-	tween.kill()  # Cancel any running tween
-	tween = create_tween()
-	
-	tween.tween_method(
-		func(v): 
-			displayed_funds = int(v)
-			money_label.text = "[center]$%d[/center]" % displayed_funds,
-		displayed_funds,
-		actual_funds,
-		1  # duration in seconds
-	)
+	displayed_funds = actual_funds
+	money_label.text = "[center]$%d[/center]" % displayed_funds
+	#if actual_funds > displayed_funds:
+		#trigger_sound()
+	#tween.kill()  # Cancel any running tween
+	#tween = create_tween()
+	#
+	#tween.tween_method(
+		#func(v): 
+			#displayed_funds = int(v)
+			#money_label.text = "[center]$%d[/center]" % displayed_funds,
+		#displayed_funds,
+		#actual_funds,
+		#1  # duration in seconds
+	#)
 	
 func trigger_sound():
 	# If fading, stop fade and restore volume
