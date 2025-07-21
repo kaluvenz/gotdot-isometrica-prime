@@ -101,6 +101,17 @@ var carrying = {"oil": {"amount": 0, "maximum": 0, "acted_at": 0}}
 var rally_point = null
 var meta_data = {}
 @onready var progress_bar_stylebox_theme = load("res://effects/progress_bar_resources.tres")
+var debug_motion = Vector2.ZERO
+var last_obstacle_distance = {}
+var sequential_collions = 0
+var steering_interest = []
+var steering_danger = []
+var steering_ray_directions = []
+var steering_look_ahead = 300
+var steering_num_rays = 32
+var steering_debuggers = {}
+var left_offset := 0.0
+var left_offset_increasing = true
 
 
 # Called when the node enters the scene tree for the first time.
