@@ -71,10 +71,10 @@ func _setup():
 	#brain.debug = true
 	#_engine.add_child(brain)
 
-	brain2 = load("res://brain.tscn").instantiate()
-	brain2.player = 2
-	brain2.debug = true
-	brain2.default_rally = map_to_local(Vector2(15,0))
-	_engine.add_child(brain2)	
+	#brain2 = load("res://brain.tscn").instantiate()
+	#brain2.player = 2
+	#brain2.debug = true
+	#brain2.default_rally = map_to_local(Vector2(15,0))
+	#_engine.add_child(brain2)	
 	
 	_engine.started_at = Time.get_ticks_msec()	

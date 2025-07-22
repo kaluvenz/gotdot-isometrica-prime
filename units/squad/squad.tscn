@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3 uid="uid://gyw5kessralc"]
+[gd_scene load_steps=15 format=3 uid="uid://gyw5kessralc"]
 
 [ext_resource type="SpriteFrames" uid="uid://tcoln6lpfpvr" path="res://units/squad/infantry_unit.tres" id="1_kam5a"]
 [ext_resource type="Script" uid="uid://cq7iimcwcyjen" path="res://units/squad/squad.gd" id="1_yabex"]
@@ -12,12 +12,8 @@
 resource_local_to_scene = true
 size = Vector2(98, 105)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_lggo0"]
-resource_local_to_scene = true
-size = Vector2(3, 92)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_teaig"]
-resource_local_to_scene = true
+[sub_resource type="CircleShape2D" id="CircleShape2D_teaig"]
+radius = 100.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_lggo0"]
 resource_local_to_scene = true
@@ -75,16 +71,10 @@ animation = &"walk_west"
 position = Vector2(-1, 0)
 shape = SubResource("RectangleShape2D_gbhvy")
 
-[node name="BumpCollision" type="Area2D" parent="."]
+[node name="Detector" type="Area2D" parent="."]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BumpCollision"]
-position = Vector2(51.5, -1)
-shape = SubResource("RectangleShape2D_lggo0")
-
-[node name="ObstacleDetection" type="Area2D" parent="."]
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ObstacleDetection"]
-shape = SubResource("RectangleShape2D_teaig")
+[node name="Shape" type="CollisionShape2D" parent="Detector"]
+shape = SubResource("CircleShape2D_teaig")
 
 [node name="SightCollision" type="Area2D" parent="."]
 scale = Vector2(1, 0.5)
@@ -157,9 +147,8 @@ debug_path_custom_line_width = 1.0
 [node name="BlockTimer" type="Timer" parent="."]
 one_shot = true
 
-[connection signal="area_entered" from="BumpCollision" to="." method="_on_bump_collision_area_entered"]
-[connection signal="area_exited" from="BumpCollision" to="." method="_on_bump_collision_area_exited"]
-[connection signal="area_entered" from="ObstacleDetection" to="." method="_on_obstacle_detection_area_entered"]
+[node name="MoveDebugControl" type="Node2D" parent="."]
+
 [connection signal="area_entered" from="SightCollision" to="." method="_on_sight_collision_area_entered"]
 [connection signal="area_exited" from="SightCollision" to="." method="_on_sight_collision_area_exited"]
 [connection signal="path_changed" from="NavAgent" to="." method="_on_nav_agent_path_changed"]

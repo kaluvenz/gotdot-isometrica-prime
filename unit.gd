@@ -107,8 +107,8 @@ var sequential_collions = 0
 var steering_interest = []
 var steering_danger = []
 var steering_ray_directions = []
-var steering_look_ahead = 300
-var steering_num_rays = 32
+var steering_look_ahead = 100
+var steering_num_rays = 16
 var steering_debuggers = {}
 var left_offset := 0.0
 var left_offset_increasing = true
@@ -135,6 +135,7 @@ func _ready() -> void:
 	initiate_body()
 	initiate_soundsystem()
 	initiate_stats()
+	initiate_steering()
 	update_hud()
 	show()
 	
@@ -152,23 +153,23 @@ func _process(delta: float) -> void:
 		target_oppertunity = null	
 	
 	work_build_queue(delta)
-	
+
 	no_orders(delta)
 	autopilot(delta)
 	
 func _physics_process(delta: float) -> void:
+	
 	if is_dead == false:
 		if stats.types.has("mobile"):
-			if movement_destinations.size() > 0:
-				is_moving = true
-				var moved = move_unit(delta)
-				if moved == false:
-					fix_blocked(delta)
+			if movement_navigation_points.size() > 0:
+				set_interest()
+				set_danger_v2()	
+				move_v2(delta)
 			else:
-				is_moving = false
-				velocity = Vector2.ZERO
-		
-		#stuck_detector()
+				if movement_destinations.size() > 0:
+					$NavAgent.target_position = movement_destinations.front()
+					$NavAgent.get_next_path_position()
+				
 		
 		if stats.weapons.filter(func(w): return w.type == "turret").size() > 0:
 			align_turret(delta)
@@ -238,7 +239,6 @@ func initiate_body():
 		var calculated_entity_size = Vector2(stats.size, stats.size / dimension_scale)
 		var offest = (collision_area_size.y - calculated_entity_size.y) / 2
 		$BodyCollision.position.y -= offest
-		$BumpCollision.queue_free()
 		$BodySprite.z_index = 6
 		$ShadowSprite.z_index = 0
 		
@@ -274,14 +274,7 @@ func initiate_body():
 		$BodyCollision.scale = Vector2(0.8, 0.8)
 	else:	
 		var sprite_border_factor = 2 # Our sprites have quite a bit transparent border, so we need to shave some of it off
-		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor
-		$BumpCollision/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
-		$BumpCollision/CollisionShape2D.shape.size.x = 2
-		$BumpCollision/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x / 2 + 2
-		$ObstacleDetection/CollisionShape2D.shape.size.y = requested_size.y / sprite_border_factor
-		$ObstacleDetection/CollisionShape2D.shape.size.x = 2
-		$ObstacleDetection/CollisionShape2D.position.x = $BodyCollision/CollisionShape2D.shape.size.x
-		
+		$BodyCollision/CollisionShape2D.shape.size = requested_size / sprite_border_factor		
 		$AssistCollision/CollisionShape2D.shape.radius = max(requested_size.x, requested_size.y) / 2
 		
 		# Turret Position
@@ -422,39 +415,7 @@ func move_to_point(point, mode):
 		if matching_type_units.size() > 0 and matching_type_units[0] == self:
 			play_sound("affirmative")
 			play_sound("move")
-				
-func fix_blocked(delta: float):
-	var time_wait = 0
-	var time_push = 1000
-	var time_abandon = 4000
-	var time_magic = 10000
-	var time_now = Time.get_ticks_msec()
-	
-	if time_now - blocked_since >= time_magic:	
-		# Resets the blocked time and tries again
-		if blocked_maneuver != "magic":
-			#print("Blocked for ", int(time_now - blocked_since), "ms -> magic")
-			blocked_maneuver = "magic"			
-			blocked_since = time_now
-			unblock_method_3()			
-	elif time_now - blocked_since >= time_abandon:				
-		# Sets a new nav point directly behind us, so we rotate, move there and recalculate
-		if blocked_maneuver != "rotate":
-			#print("Blocked for ", int(time_now - blocked_since), "ms -> nav correction")
-			blocked_maneuver = "rotate"
-			unblock_method_2()
-		pass
-	elif time_now - blocked_since >= time_push:			
-		# Attempts to ask the blockers to move
-		if blocked_maneuver != "push":
-			#print("Blocked for ", int(time_now - blocked_since), "ms -> pushing")
-			blocked_maneuver = "push"
-			unblock_method_1()	
-	elif time_now - blocked_since >= time_wait:		
-		if blocked_maneuver != "wait":
-			blocked_maneuver = "wait"
-			#print("Blocked for ", int(time_now - blocked_since), "ms -> waiting")	
-				
+			
 func move_unit(delta: float):	
 	var target_position = null	
 	if movement_avoidence_point != null:
@@ -843,9 +804,7 @@ func play_sound(type):
 func _on_nav_agent_path_changed() -> void:	
 	if $NavAgent.debug_enabled == true:
 		print("Nav Agent Path Change", $NavAgent.get_current_navigation_path())
-	movement_navigation_points.clear()
-	for waypoint in $NavAgent.get_current_navigation_path():
-		movement_navigation_points.push_back(waypoint)
+	movement_navigation_points = Array($NavAgent.get_current_navigation_path())
 
 func _on_nav_agent_waypoint_reached(details: Dictionary) -> void:
 	if $NavAgent.debug_enabled == true:
@@ -867,106 +826,7 @@ func _on_nav_agent_navigation_finished() -> void:
 	movement_navigation_points.clear()
 	movement_destinations.pop_at(movement_destinations.find($NavAgent.target_position))
 	is_moving = false
-
-func _on_bump_collision_area_entered(area: Area2D) -> void:
-	var impassable = area.get_parent()
-	if area.name == "BodyCollision":
-		# If we just spawned, we ignore factory collision
-		if collision_bypassed_until_exit_from != impassable:
-			if not blocked_by.has(impassable):
-				#print(ref, " blocked by ", impassable.ref)
-				blocked_by.push_back(impassable)
-				$BlockTimer.stop()
-				if blocked_since == null:
-					blocked_since = Time.get_ticks_msec()
-					
-
-
-func _on_bump_collision_area_exited(area: Area2D) -> void:
-	var impassable = area.get_parent()
-	if area.name == "BodyCollision":
-		# If we exited the factory colission, we can now collide with it
-		if collision_bypassed_until_exit_from == impassable:
-			collision_bypassed_until_exit_from = null
-		if blocked_by.has(impassable):
-			#print(ref, " unblocked from ", impassable.ref)
-			blocked_by.pop_at(blocked_by.find(impassable))
-			if blocked_by.size() == 0:
-				$BlockTimer.start(1)
 				
-func _on_block_timer_timeout() -> void:
-	blocked_since = null
-				
-func _on_obstacle_detection_area_entered(area: Area2D) -> void:
-	var obstacle = area.get_parent()	
-	if is_rotating != true:
-		if area.name == "BodyCollision" and movement_destinations.size() > 0 and not is_obstacle_moving_away(obstacle) and not obstacle.stats.types.has("structure"):
-			if global_position.distance_to(movement_destinations[0]) > global_position.distance_to(obstacle.global_position):
-				var avoidance_point = get_avoidance_point(obstacle)
-				movement_avoidence_point = avoidance_point				
-				#_root._debug_draw(avoidance_point)
-				
-func get_avoidance_point(obstacle: Node2D) -> Vector2:
-	var avoid_distance := 100.0
-	var avoidance_point
-
-	# Vector from your unit to the obstacle
-	var to_obstacle := global_position - obstacle.global_position
-	
-	# Perpendicular to the direction from unit to obstacle (to get a "left" offset)
-	var left_offset := Vector2(-to_obstacle.y, to_obstacle.x).normalized() * avoid_distance
-	var right_offset := Vector2(to_obstacle.y, to_obstacle.x).normalized() * avoid_distance
-	
-	# Target a point to the *left side* of the obstacle
-	avoidance_point = obstacle.global_position + left_offset
-	if _engine.is_point_inside_area(avoidance_point, "BodyCollision") != null:
-		# Try a point to the *right side* of the obstacle
-		avoidance_point = obstacle.global_position + right_offset
-	
-
-	return avoidance_point				
-				
-func is_obstacle_moving_away(obstacle: Node2D) -> bool:
-	var to_unit = (global_position - obstacle.global_position).normalized()
-	var obstacle_dir = obstacle.velocity.normalized()
-
-	# Dot product: -1 means directly away, 1 means directly toward
-	var dot = obstacle_dir.dot(to_unit)
-	return dot < -0.7  # Adjust threshold to match your needs				
-				
-func apply_external_push(push_vector: Vector2) -> void:
-	# If this unit is not currently moving, nudge it
-	#if velocity.length() < 1.0:
-		global_position += push_vector
-		
-func unblock_method_1() -> void:
-	var forward = Vector2.RIGHT.rotated(rotation)
-	var side = Vector2(0, -1) if abs(rad_to_deg(rotation)) <= 180 else Vector2(0, 1)
-
-	var push_vector = forward * 100.0 + side * 100.0
-	#push_vector *= delta
-	
-	#for other_unit in blocked_by:
-		#if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and other_unit.blocked_by.filter(func(u): return u != self).size() == 0:
-			#if not other_unit.stats.types.has("immobile"):
-				#other_unit.apply_external_push(push_vector)
-				
-	for other_unit in blocked_by:
-		if other_unit and other_unit.has_method("apply_external_push") and player == other_unit.player and other_unit.blocked_by.filter(func(u): return u != self).size() == 0:
-			if not other_unit.stats.types.has("immobile"):
-				other_unit.move_to_point(other_unit.global_position + push_vector, MOVE_MODE_APPEND)			
-			
-func unblock_method_3() -> void:
-	# Manual unblock (we might pass through somethings but this is a worse case scenario)
-	blocked_by = []			
-			
-func unblock_method_2() -> void:
-	movement_avoidence_point = null
-	var behind_point = global_position - Vector2.RIGHT.rotated(rotation) * 200
-	movement_navigation_points.push_front(behind_point)
-	$NavAgent.target_position = behind_point
-	$NavAgent.get_next_path_position()
-
 func take_damage(damage, unit_responsible):
 	health -= damage	
 	if health <= 0:
@@ -1163,11 +1023,240 @@ func stuck_detector():
 
 
 func _on_move_log_timer_timeout() -> void:
-	move_log.push_back({
-		"attempted_position": movement_destinations.front(),
-		"current_position": global_position			
-	})
+	if movement_destinations.size() > 0:
+		move_log.push_back({
+			"attempted_position": movement_destinations.front(),
+			"current_position": global_position			
+		})
 	
 	# Only keep the last three positions
 	if move_log.size() > 3:
 		move_log.resize(3)
+		
+func initiate_steering():
+	steering_interest.resize(steering_num_rays)
+	steering_danger.resize(steering_num_rays)
+	steering_ray_directions.resize(steering_num_rays)
+	for i in steering_num_rays:
+		var angle = i * 2 * PI / steering_num_rays
+		steering_ray_directions[i] = Vector2.RIGHT.rotated(angle)		
+		
+func set_interest():
+	if movement_navigation_points.size() > 0:
+		var next_waypoint = movement_navigation_points.front()
+		var to_waypoint = (next_waypoint - global_position).normalized()
+		var local_to_waypoint = to_waypoint.rotated(-rotation)
+
+		for i in range(steering_num_rays):
+			var ray_dir = steering_ray_directions[i]  # Already in local space
+			var d = ray_dir.dot(local_to_waypoint)
+			steering_interest[i] = max(0, d)
+			
+func set_danger_v2():
+	if movement_navigation_points.size() > 0:
+		#Cast rays to find danger directions
+		var space_state = get_world_2d().direct_space_state
+		var ray_length = steering_look_ahead  # Your raycast distance
+
+		for i in steering_num_rays:
+			var to_pos = global_position + steering_ray_directions[i].rotated(rotation) * ray_length
+
+			var query = PhysicsRayQueryParameters2D.new()
+			query.collide_with_areas = true
+			query.collide_with_bodies = false
+			query.exclude = [self]
+			query.from = global_position
+			query.to = global_position + steering_ray_directions[i].rotated(rotation) * steering_look_ahead
+			var result = space_state.intersect_ray(query)
+			if result and result.get("collider").name == "BodyCollision":
+				print(result)
+				var hit_distance = global_position.distance_to(result.position)
+				var danger = 1.0 - (hit_distance / ray_length)  # danger: 1.0 = close, 0.0 = far
+				
+				# If our next navpoint is closer than the danger zone, we dont care about the dangerzone
+				var next_nav = movement_navigation_points.front()
+				if global_position.distance_to(next_nav) > hit_distance:	
+					steering_danger[i] = clamp(danger, 0.0, 1.0)
+				else:
+					steering_danger[i] = 0.0
+			else:
+				steering_danger[i] = 0.0		
+
+func choose_direction_v2():
+	# Eliminate interest in slots with danger
+	for i in steering_num_rays:
+		if steering_danger[i] > 0.0:
+			steering_interest[i] = clamp(steering_interest[i] - steering_danger[i], 0.0, 1.0)		
+	# Choose direction based on remaining interest
+	
+	# Left offset correction for blocked centers
+	#var front_positions = [30,31,0,1,2]
+	#var front_collsions = 0
+	#for front_pos in front_positions:
+		#if steering_danger[front_pos] > 0.2:
+			#front_collsions += 1
+	#
+	#if front_collsions > 3 and left_offset == 0:
+		#left_offset = 0.01
+		#left_offset_increasing = true
+	#
+	#if left_offset != 0:
+		#if left_offset_increasing == true:
+			#left_offset += 0.01
+		#else:
+			#if front_collsions <= 3:
+				#left_offset -= 0.01			
+		#
+		#if left_offset > 1:
+			#left_offset_increasing = false
+		#elif left_offset < 0:
+			#left_offset = 0	
+		#
+	#steering_interest[25] = clamp(steering_interest[25]+left_offset, 0, 1)
+			
+	for direction in steering_ray_directions:
+		if steering_debuggers.has(direction):
+			var node = steering_debuggers.get(direction)
+			node.get_node("Label").text = "[" +str(steering_ray_directions.find(direction)) + "] "
+			if steering_danger[steering_ray_directions.find(direction)] > 0:
+				node.get_node("Label").text += "[D]" + str(snapped(steering_interest[steering_ray_directions.find(direction)], 0.001))
+				
+			else:
+				node.get_node("Label").text += str(snapped(steering_interest[steering_ray_directions.find(direction)], 0.001))
+			#node.get_node("Label").text = str(steering_ray_directions.find(direction))
+			node.rotation = -rotation
+			node.position = direction * steering_look_ahead
+			
+		else:
+			var node = Panel.new()
+			var label = Label.new()
+			node.custom_minimum_size = Vector2(60,22)
+			label.name = "Label"
+			$MoveDebugControl.add_child(node)
+			node.add_child(label)
+			steering_debuggers.set(direction, node)					
+			
+	var chosen_dir = Vector2.ZERO
+	for i in steering_num_rays:
+		chosen_dir += steering_ray_directions[i] * steering_interest[i]
+	return chosen_dir.normalized()
+
+
+func move_v2(delta):
+	$NavAgent.get_next_path_position()
+	var required_direction = choose_direction_v2()
+	if required_direction == Vector2.ZERO:
+		return
+	
+	# Step 1: Convert desired direction from local to world space
+	var world_direction = required_direction.rotated(rotation)
+	
+	# Step 2: Compute target angle from current facing
+	var target_angle = world_direction.angle()
+	
+	# Step 3: Smoothly rotate towards target angle
+	rotation = lerp_angle(rotation, target_angle, stats.movement_turn_rate * delta)
+	update_facing()
+	# Step 4: Move in the direction we're now facing
+	var facing_vector = Vector2.RIGHT.rotated(rotation)
+	var velocity = facing_vector * stats.movement_speed	 * delta
+	
+	mover_and_slider(velocity)	
+	
+
+func mover_and_slider(motion: Vector2):
+	var from_pos = global_position
+	var to_pos = from_pos + motion
+	$Detector.global_position = to_pos
+	var overlapping = $Detector.get_overlapping_areas().filter(func(a): return a != $BodyCollision and a.name == "Body")
+	overlapping.sort_custom(func(a, b): return a.get_parent().global_position.distance_to(self.global_position) < b.get_parent().global_position.distance_to(self.global_position))
+	if overlapping.size() == 0:
+		global_position = to_pos
+		sequential_collions = 0
+	else: 		
+		
+		var obstacle = overlapping.front()
+		var obstacle_radius = obstacle.get_node("Shape").shape.radius * obstacle.get_parent().scale.x
+		var collision_radius = $Body/Shape.shape.radius * scale.x
+		var obstacle_pos = obstacle.get_parent().global_position
+		var collision_vector = to_pos - obstacle_pos
+		var distance = collision_vector.length()		
+		var combined_radius = collision_radius + obstacle_radius
+		var after_dist = 0.0
+		if not last_obstacle_distance.has(obstacle.get_parent()):
+			last_obstacle_distance.set(obstacle.get_parent(), 1000.0)
+		var penetration = combined_radius - distance
+		
+		var angle_diff_deg = Utils.remote_position_relative_angle(global_position, rotation, obstacle.get_parent().global_position)
+		# If this is infront of us, register a collision
+		if angle_diff_deg < 120 or angle_diff_deg > 240:
+			sequential_collions += 1
+			if sequential_collions > 100:
+				unsticker(sequential_collions)
+		
+		var normal: Vector2
+		if distance == 0:
+			# Exactly overlapping centers, pick arbitrary normal
+			normal = Vector2(1, 0)
+		else:
+			normal = collision_vector / distance
+
+		var slide = motion.slide(normal)
+		var slide_pos = from_pos + slide
+		var dist_after_slide = slide_pos.distance_to(obstacle_pos)
+		var dist_after_regular_move = to_pos.distance_to(obstacle_pos)
+		#print("Predicted Diff Move: ", last_obstacle_distance.get(obstacle.get_parent()) - dist_after_regular_move, " Predicted Diff Slide: ", last_obstacle_distance.get(obstacle.get_parent()) - dist_after_slide, " Angle:", angle_diff_deg)
+		if dist_after_regular_move > last_obstacle_distance.get(obstacle.get_parent()) or (angle_diff_deg > 120 and angle_diff_deg < 240):
+			# Regular move takes us away from the target, use that
+			pass
+		elif dist_after_slide > last_obstacle_distance.get(obstacle.get_parent()) - 0.1: # tiny bit of grace
+			# Slide takes us away from the target, use that
+			to_pos = slide_pos
+		else:
+			# No criteria met, stay still
+			to_pos = global_position
+
+		$Detector.global_position = to_pos
+		overlapping = $Detector.get_overlapping_areas().filter(
+			func(a): 
+				return (
+					a != $Body 
+					and a.name == "Body" 
+					and a != obstacle
+					#and (
+						#Utils.remote_position_relative_angle(global_position, rotation, a.get_parent().global_position) < 90
+						#or Utils.remote_position_relative_angle(global_position, rotation, a.get_parent().global_position) > 270
+						#)
+					)
+				)
+		if overlapping.size() == 0:
+			global_position = to_pos
+			last_obstacle_distance.set(obstacle.get_parent(),  to_pos.distance_to(obstacle_pos))
+		else:
+			last_obstacle_distance.set(obstacle.get_parent(),  global_position.distance_to(obstacle_pos))	
+			pass	
+				
+func unsticker(num_collisions):	
+	if movement_navigation_points.size() > 0:
+		if num_collisions > 1000:
+			print("Stuck for 1500, stopping.")
+			movement_navigation_points.clear()
+			sequential_collions = 0
+		elif num_collisions > 500:	
+			if global_position.distance_to(movement_navigation_points.front()) < 400:
+				# We're close enough, lets stop
+				print("Stuck for 500 and within 400, stopping.")
+				movement_navigation_points.clear()
+				sequential_collions = 0
+		elif num_collisions > 250:		
+			if global_position.distance_to(movement_navigation_points.front()) < 200:			
+				# We're close enough, lets stop
+				print("Stuck for 250 and within 200, stopping.")
+				movement_navigation_points.clear()
+				sequential_collions = 0
+		elif num_collisions > 100:
+			if movement_navigation_points.front() == null or global_position.distance_to(movement_navigation_points.front()) < 50 :
+				# We're close enough, lets stop
+				print("Stuck for 100 and within 50, stopping.")
+				movement_navigation_points.clear()
+				sequential_collions = 0	
