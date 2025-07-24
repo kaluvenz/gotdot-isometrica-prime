@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3 uid="uid://gyw5kessralc"]
+[gd_scene load_steps=16 format=3 uid="uid://gyw5kessralc"]
 
 [ext_resource type="SpriteFrames" uid="uid://tcoln6lpfpvr" path="res://units/squad/infantry_unit.tres" id="1_kam5a"]
 [ext_resource type="Script" uid="uid://cq7iimcwcyjen" path="res://units/squad/squad.gd" id="1_yabex"]
@@ -8,12 +8,17 @@
 [ext_resource type="Texture2D" uid="uid://cbfws73gx0ffa" path="res://icons/repair.png" id="4_kxatq"]
 [ext_resource type="SpriteFrames" uid="uid://d3ny4rta826bh" path="res://units/squad_heavy/squad_heavy.tres" id="5_lggo0"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gbhvy"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_lggo0"]
 resource_local_to_scene = true
-size = Vector2(98, 105)
+size = Vector2(101, 104)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_teaig"]
-radius = 100.0
+resource_local_to_scene = true
+radius = 60.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_plps0"]
+resource_local_to_scene = true
+radius = 60.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_lggo0"]
 resource_local_to_scene = true
@@ -68,18 +73,24 @@ animation = &"walk_west"
 [node name="BodyCollision" type="Area2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BodyCollision"]
-position = Vector2(-1, 0)
-shape = SubResource("RectangleShape2D_gbhvy")
+position = Vector2(1.5, 2)
+shape = SubResource("RectangleShape2D_lggo0")
+
+[node name="Body" type="Area2D" parent="."]
+
+[node name="Shape" type="CollisionShape2D" parent="Body"]
+shape = SubResource("CircleShape2D_teaig")
 
 [node name="Detector" type="Area2D" parent="."]
 
 [node name="Shape" type="CollisionShape2D" parent="Detector"]
-shape = SubResource("CircleShape2D_teaig")
+shape = SubResource("CircleShape2D_plps0")
 
 [node name="SightCollision" type="Area2D" parent="."]
 scale = Vector2(1, 0.5)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SightCollision"]
+position = Vector2(11, 10)
 shape = SubResource("CircleShape2D_lggo0")
 
 [node name="HudNode" type="Node2D" parent="."]

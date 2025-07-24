@@ -169,6 +169,8 @@ func _physics_process(delta: float) -> void:
 				if movement_destinations.size() > 0:
 					$NavAgent.target_position = movement_destinations.front()
 					$NavAgent.get_next_path_position()
+				else:
+					is_moving = false	
 				
 		
 		if stats.weapons.filter(func(w): return w.type == "turret").size() > 0:
@@ -225,6 +227,8 @@ func initiate_body():
 	var requested_size = Vector2(stats.size, stats.size / dimension_scale)
 	$StructureSprite.scale = requested_size / texture_size 
 	$StructureShadowSprite.scale = requested_size / texture_size
+	$Body/Shape.shape.radius = max(requested_size.x, requested_size.y) / 4
+	$Detector/Shape.shape.radius = max(requested_size.x, requested_size.y) / 4
 	
 	$BodySprite.scale = requested_size / texture_size
 	$ShadowSprite.scale = requested_size / texture_size
@@ -1069,7 +1073,6 @@ func set_danger_v2():
 			query.to = global_position + steering_ray_directions[i].rotated(rotation) * steering_look_ahead
 			var result = space_state.intersect_ray(query)
 			if result and result.get("collider").name == "BodyCollision":
-				print(result)
 				var hit_distance = global_position.distance_to(result.position)
 				var danger = 1.0 - (hit_distance / ray_length)  # danger: 1.0 = close, 0.0 = far
 				
@@ -1114,27 +1117,27 @@ func choose_direction_v2():
 		#
 	#steering_interest[25] = clamp(steering_interest[25]+left_offset, 0, 1)
 			
-	for direction in steering_ray_directions:
-		if steering_debuggers.has(direction):
-			var node = steering_debuggers.get(direction)
-			node.get_node("Label").text = "[" +str(steering_ray_directions.find(direction)) + "] "
-			if steering_danger[steering_ray_directions.find(direction)] > 0:
-				node.get_node("Label").text += "[D]" + str(snapped(steering_interest[steering_ray_directions.find(direction)], 0.001))
-				
-			else:
-				node.get_node("Label").text += str(snapped(steering_interest[steering_ray_directions.find(direction)], 0.001))
-			#node.get_node("Label").text = str(steering_ray_directions.find(direction))
-			node.rotation = -rotation
-			node.position = direction * steering_look_ahead
-			
-		else:
-			var node = Panel.new()
-			var label = Label.new()
-			node.custom_minimum_size = Vector2(60,22)
-			label.name = "Label"
-			$MoveDebugControl.add_child(node)
-			node.add_child(label)
-			steering_debuggers.set(direction, node)					
+	#for direction in steering_ray_directions:
+		#if steering_debuggers.has(direction):
+			#var node = steering_debuggers.get(direction)
+			#node.get_node("Label").text = "[" +str(steering_ray_directions.find(direction)) + "] "
+			#if steering_danger[steering_ray_directions.find(direction)] > 0:
+				#node.get_node("Label").text += "[D]" + str(snapped(steering_interest[steering_ray_directions.find(direction)], 0.001))
+				#
+			#else:
+				#node.get_node("Label").text += str(snapped(steering_interest[steering_ray_directions.find(direction)], 0.001))
+			##node.get_node("Label").text = str(steering_ray_directions.find(direction))
+			#node.rotation = -rotation
+			#node.position = direction * steering_look_ahead
+			#
+		#else:
+			#var node = Panel.new()
+			#var label = Label.new()
+			#node.custom_minimum_size = Vector2(60,22)
+			#label.name = "Label"
+			#$MoveDebugControl.add_child(node)
+			#node.add_child(label)
+			#steering_debuggers.set(direction, node)					
 			
 	var chosen_dir = Vector2.ZERO
 	for i in steering_num_rays:
@@ -1168,16 +1171,17 @@ func mover_and_slider(motion: Vector2):
 	var from_pos = global_position
 	var to_pos = from_pos + motion
 	$Detector.global_position = to_pos
-	var overlapping = $Detector.get_overlapping_areas().filter(func(a): return a != $BodyCollision and a.name == "Body")
+	var overlapping = $Detector.get_overlapping_areas().filter(func(a): return a != $Body and a.name == "Body")
 	overlapping.sort_custom(func(a, b): return a.get_parent().global_position.distance_to(self.global_position) < b.get_parent().global_position.distance_to(self.global_position))
 	if overlapping.size() == 0:
 		global_position = to_pos
 		sequential_collions = 0
+		is_moving = true
 	else: 		
 		
 		var obstacle = overlapping.front()
 		var obstacle_radius = obstacle.get_node("Shape").shape.radius * obstacle.get_parent().scale.x
-		var collision_radius = $Body/Shape.shape.radius * scale.x
+		var collision_radius = $Body/Shape.shape.radius * scale.x	
 		var obstacle_pos = obstacle.get_parent().global_position
 		var collision_vector = to_pos - obstacle_pos
 		var distance = collision_vector.length()		
@@ -1212,9 +1216,11 @@ func mover_and_slider(motion: Vector2):
 		elif dist_after_slide > last_obstacle_distance.get(obstacle.get_parent()) - 0.1: # tiny bit of grace
 			# Slide takes us away from the target, use that
 			to_pos = slide_pos
+			is_moving = true
 		else:
 			# No criteria met, stay still
 			to_pos = global_position
+			is_moving = false
 
 		$Detector.global_position = to_pos
 		overlapping = $Detector.get_overlapping_areas().filter(

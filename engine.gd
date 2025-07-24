@@ -250,7 +250,7 @@ func get_node_at_mouse(mouse_pos: Vector2):
 	query.collide_with_areas = true
 	query.collision_mask = 0x00000001
 
-	var result = get_world_2d().direct_space_state.intersect_point(query, 32).filter(func(c): return c.get("collider").name == "BodyCollision")
+	var result = get_world_2d().direct_space_state.intersect_point(query, 32).filter(func(c): return c.get("collider").name == "Body")
 	if result.size() > 0:
 		return result[0].get("collider").get_parent()  # The actual node
 	return null	

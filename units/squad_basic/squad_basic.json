@@ -8,7 +8,7 @@
 	"requires": ["compound"],
 	"size": 50,
 	"movement_speed": 70,
-	"movement_turn_rate": 5,
+	"movement_turn_rate": 3,
 	"health": 500,
 	"weapons": [		
 		{"name": "rifle", "arc": 90, "volly": 4, "reload": 2, "damage": 20, "range": 400, "speed": 1000, "type": "hull", "effect": "mg", "sound":"res://sounds/weapons/rifleburst.mp3"},

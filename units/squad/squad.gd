@@ -21,13 +21,11 @@ func initiate_body():
 	for body in bodies:
 		get_node(body).sprite_frames = stats.spriteframe_animated.duplicate()
 	
-	var actual_size = $BodyCollision/CollisionShape2D.shape.extents * 2
-	var x_y_radio = actual_size.x / actual_size.y
-	var required_size = Vector2(stats.size, stats.size * x_y_radio)
-	var required_scale = stats.size / actual_size.x
+	var required_scale = 0.5
 	$Soldiers.scale = Vector2(required_scale, required_scale)
-	$BodyCollision.scale = Vector2(required_scale, required_scale)
-	$HudNode.scale = required_size / max(actual_size.x, actual_size.y)
+	$HudNode.scale = Vector2(required_scale, required_scale)
+	$Body.scale = Vector2(required_scale, required_scale)
+	$Detector.scale = Vector2(required_scale, required_scale)
 	
 	var radar_blip_instance = load("res://effects/radar_blip.tscn").instantiate()
 	radar_blip_instance.parent_node = self
